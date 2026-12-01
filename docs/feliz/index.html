@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
       rel="stylesheet" />
     
-<!-- BEGIN css/style.css?v=223 -->
+<!-- BEGIN css/style.css?v=300 -->
 <style>
 * {
   margin: 0;
@@ -3804,7 +3804,7 @@ html {
 }
 
 </style>
-<!-- END css/style.css?v=223 -->
+<!-- END css/style.css?v=300 -->
 
   </head>
   <body>
@@ -4293,11 +4293,16 @@ html {
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 
-    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+    <!-- v3.0: PeerJS is gone – the room connection now lives in js/net.js
+         (MQTT over free public brokers: no library, no account, no key) -->
     
-<!-- BEGIN js/core.js?v=223 -->
+<!-- BEGIN js/core.js?v=300 -->
 <script  defer>
 "use strict";
+/* v3.0 – NEW ROOM CONNECTION: the whole PeerJS/WebRTC/TURN configuration
+   (ICE servers, OpenRelay credentials, self-host recipes) was removed
+   from this file – v3.0 connects over MQTT through free public brokers,
+   see js/net.js. core.js itself is unchanged apart from that cleanup. */
 /* v2.23 – EDITOR + LIBRARY JOIN THE PACKAGE: create.js and library.js
    are now shipped as package files (your own copies can stay, they are
    drop-in replaced). Their texts call T()/TT() directly, and the flag
@@ -4329,7 +4334,7 @@ html {
    roots into "√x", so typed answers still match formatted accepted
    answers.
    v2.18/v2.19 (version sync; tilt switch in waage.js) unchanged here. */
-console.info("[Feliz] core.js v2.23 · rich text + math rendering · language switch EN/DE · editor+library i18n");
+console.info("[Feliz] core.js v3.0 · rich text + math rendering · language switch EN/DE · editor+library i18n · PeerJS config removed (see net.js)");
 
 /* =============== helpers =============== */
 const $ = (s) => document.querySelector(s);
@@ -5390,146 +5395,13 @@ const FX = (() => {
     },
   };
 })();
-/* =============== PeerJS network configuration =============== */
-/* v2.15 – reworked for MOBILE DATA networks (CGNAT/symmetric NAT):
-   joining over cellular fails on every device brand unless a TURN
-   relay actually works. Findings behind this block (2026-11-05,
-   RFC-5766 probe client with long-term-credential handshake):
-   • the old global.relay keypair from the Metered docs page is GONE –
-     the page now documents a shared-secret server instead:
-     staticauth.openrelay.metered.ca + secret "openrelayprojectsecret"
-     (the scheme Nextcloud Talk uses; community reports confirm it is
-     alive in 2025/2026)
-   • credentials for it are generated per page load below (coturn REST
-     scheme: username "<expiry>:feliz", credential = base64 HMAC-SHA1) –
-     they rotate automatically, nothing to maintain
-   • allocations from DATAcentre IPs are refused by Metered (a 400 even
-     for deliberately wrong passwords – an IP policy, not bad creds).
-     Residential/cellular IPs are the intended audience. Verify on the
-     networks that matter with the included turn-check.html (open it on
-     a phone with mobile data!)
-   • STUN servers verified reachable and answering.                    */
-
-/* ---- tiny synchronous HMAC-SHA1 (about 40 lines, no dependency).
-      Only used to mint TURN credentials from a shared secret; verified
-      against Python's hmac module for several test vectors.           */
-function _sha1(bytes) {
-  const ml = bytes.length;
-  const msg = bytes.concat([0x80]);
-  while (msg.length % 64 !== 56) msg.push(0);
-  /* 64-bit big-endian bit length. JS shifts are mod 32, so the high
-     dword is written explicitly (always 0 below 512 MB).            */
-  const bits = ml * 8;
-  msg.push(0, 0, 0, 0);
-  msg.push((bits >>> 24) & 255, (bits >>> 16) & 255, (bits >>> 8) & 255, bits & 255);
-  let h0 = 0x67452301,
-    h1 = 0xefcdab89,
-    h2 = 0x98badcfe,
-    h3 = 0x10325476,
-    h4 = 0xc3d2e1f0;
-  const w = new Array(80);
-  for (let off = 0; off < msg.length; off += 64) {
-    for (let i = 0; i < 16; i++) w[i] = ((msg[off + i * 4] << 24) | (msg[off + i * 4 + 1] << 16) | (msg[off + i * 4 + 2] << 8) | msg[off + i * 4 + 3]) >>> 0;
-    for (let i = 16; i < 80; i++) {
-      const v = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
-      w[i] = (v << 1) | (v >>> 31);
-    }
-    let a = h0,
-      b = h1,
-      c = h2,
-      d = h3,
-      e = h4;
-    for (let i = 0; i < 80; i++) {
-      let f, k;
-      if (i < 20) {
-        f = (b & c) | (~b & d);
-        k = 0x5a827999;
-      } else if (i < 40) {
-        f = b ^ c ^ d;
-        k = 0x6ed9eba1;
-      } else if (i < 60) {
-        f = (b & c) | (b & d) | (c & d);
-        k = 0x8f1bbcdc;
-      } else {
-        f = b ^ c ^ d;
-        k = 0xca62c1d6;
-      }
-      const t = (((a << 5) | (a >>> 27)) + (f + e + k + w[i])) >>> 0;
-      e = d;
-      d = c;
-      c = (b << 30) | (b >>> 2);
-      b = a;
-      a = t;
-    }
-    h0 = (h0 + a) >>> 0;
-    h1 = (h1 + b) >>> 0;
-    h2 = (h2 + c) >>> 0;
-    h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0;
-  }
-  return [h0, h1, h2, h3, h4].map((x) => [(x >>> 24) & 255, (x >>> 16) & 255, (x >>> 8) & 255, x & 255]).flat();
-}
-function _hmacSha1(key, msg) {
-  let k = key.slice(0, 64);
-  if (key.length > 64) k = _sha1(key);
-  while (k.length < 64) k.push(0);
-  const opad = k.map((b) => b ^ 0x5c),
-    ipad = k.map((b) => b ^ 0x36);
-  return _sha1(opad.concat(_sha1(ipad.concat(msg))));
-}
-const _strBytes = (s) => Array.from(s, (ch) => ch.charCodeAt(0) & 0xff);
-function _b64(bytes) {
-  let s = "";
-  bytes.forEach((b) => (s += String.fromCharCode(b)));
-  return btoa(s);
-}
-/* coturn REST credentials from a shared secret: valid <ttl> seconds,
-   minted fresh on every page load – no keys to rotate by hand.       */
-function secretCreds(secret, ttlSeconds, label) {
-  const user = Math.floor(Date.now() / 1000 + (ttlSeconds || 86400)) + ":" + (label || "feliz");
-  return { username: user, credential: _b64(_hmacSha1(_strBytes(secret), _strBytes(user))) };
-}
-
-/* Open Relay shared secret – public by design, documented at
-   https://www.metered.ca/tools/openrelay/ (Nextcloud instructions). */
-const OPENRELAY_SECRET = "openrelayprojectsecret";
-const OR = secretCreds(OPENRELAY_SECRET, 86400, "feliz");
-
-const FELIZ_ICE = [
-  { urls: "stun:stun.l.google.com:19302" },
-  { urls: "stun:stun.cloudflare.com:3478" },
-  /* Open Relay static-auth TURN – UDP and TCP on 80/443, TLS on 443.
-     The TLS entry is the one that survives even hostile firewalls.  */
-  { urls: "turn:staticauth.openrelay.metered.ca:80", username: OR.username, credential: OR.credential },
-  { urls: "turn:staticauth.openrelay.metered.ca:80?transport=tcp", username: OR.username, credential: OR.credential },
-  { urls: "turn:staticauth.openrelay.metered.ca:443?transport=tcp", username: OR.username, credential: OR.credential },
-  { urls: "turns:staticauth.openrelay.metered.ca:443?transport=tcp", username: OR.username, credential: OR.credential },
-  /* ExpressTURN free tier (free account, 1000 GB/month, port 3478
-     UDP+TCP): get the username/password from the dashboard at
-     expressturn.com and paste them into BOTH entries below.
-  { urls: "turn:free.expressturn.com:3478", username: "PUT-USERNAME-HERE", credential: "PUT-PASSWORD-HERE" },
-  { urls: "turn:free.expressturn.com:3478?transport=tcp", username: "PUT-USERNAME-HERE", credential: "PUT-PASSWORD-HERE" },
-  */
-];
-const PEER_OPTS = {
-  debug: 0,
-  config: { iceServers: FELIZ_ICE, iceCandidatePoolSize: 4 },
-  /* own broker instead of the public cloud – fixes the iOS 26 Safari
-     WebSocket-over-HTTP/2 bug for good (recipe in README-CONNECT-FIX.md
-     and the ready-made files in selfhost/):
-       host: "p.nochalk.ch", port: 443, path: "/peerjs/", key: "feliz",
-       secure: true,          (trailing slash in the path matters!)
-     CRITICAL: that vhost must NOT offer HTTP/2 or HTTP/3 (no "http2 on",
-     no QUIC listener), and if nochalk.ch runs behind Cloudflare the
-     broker subdomain must be grey-clouded ("DNS only") – otherwise
-     Safari on iOS 26 fails the WebSocket handshake all over again.
-     With your own coturn running (selfhost/), add it with the SAME
-     rolling-credential trick, just with your own secret:
-       const MY = secretCreds("YOUR-COTURN-SECRET", 86400, "feliz");
-       { urls: "turn:p.nochalk.ch:3478", username: MY.username, credential: MY.credential },
-       { urls: "turn:p.nochalk.ch:3478?transport=tcp", username: MY.username, credential: MY.credential },
-       { urls: "turns:p.nochalk.ch:5349?transport=tcp", username: MY.username, credential: MY.credential },   */
-};
+/* =============== v3.0: network configuration moved =============== */
+/* The PeerJS/WebRTC block that used to live here (ICE servers, STUN,
+   TURN credentials from the OpenRelay shared secret, the self-host
+   recipes) is gone – v3.0 does not use WebRTC at all any more. The
+   whole connection now runs over MQTT via public brokers; every
+   setting (broker list, keepalive, beacon interval) lives at the top
+   of js/net.js and needs no keys, no accounts and no maintenance.  */
 /* =============== names & avatars =============== */
 const ADJ = [
   "Swift",
@@ -5999,10 +5871,817 @@ function avEl(p) {
 }
 
 </script>
-<!-- END js/core.js?v=223 -->
+<!-- END js/core.js?v=300 -->
 
     
-<!-- BEGIN js/audio.js?v=223 -->
+<!-- BEGIN js/net.js?v=300 -->
+<script  defer>
+"use strict";
+/* Feliz v3.0 – net.js · the new room connection
+   ============================================================
+   WHY A NEW SYSTEM (v2.x used PeerJS/WebRTC):
+   WebRTC needs a direct UDP path between the host and every phone.
+   School firewalls block UDP, mobile carriers sit behind CGNAT
+   (DS-Lite), and without a TURN relay those connections simply never
+   open – "joining does not work". The free TURN options left (OpenRelay)
+   now require an account, and the free PeerJS cloud (0.peerjs.com) has
+   documented outages of its own. Robustness needs a different path.
+
+   THE NEW PATH – MQTT over secure WebSockets (wss://):
+   • Every device opens exactly ONE outbound TLS connection to a public
+     MQTT broker – for a firewall it looks like ordinary HTTPS-style
+     traffic. No UDP, no NAT traversal, no hole punching, no TURN.
+   • The broker fans messages out. The host does not juggle 30 separate
+     connections any more, and a dead link is detected and healed per
+     phone, not per WebRTC candidate.
+   • Public brokers are free, need NO account and can never produce
+     costs: broker.emqx.io and broker.hivemq.com (run by companies as
+     free community infrastructure, like the PeerJS cloud before them).
+     The game itself still runs 100 % on GitHub Pages – only the message
+     transport uses these brokers, the same role 0.peerjs.com played.
+   • Robustness through REDUNDANCY: the host connects to ALL brokers at
+     once. Every phone automatically picks the first broker it can
+     reach that carries the room – if one broker is down or blocked by
+     a school firewall, the game simply continues over another one.
+   • A retained "beacon" on every broker marks the room as alive; when
+     the host dies, the broker itself marks the room dead (MQTT last
+     will) – phones see within seconds whether a room still exists.
+
+   WHAT RUNS OVER IT: the exact same messages as v2.x (join/welcome/
+   ping/pong/ready/answer/question/feedback/finish/waageStart/
+   waageFeedback/busy) – host.js and client.js only swap the transport.
+
+   TOPICS (room = 6-char code, pid = persistent player id):
+     fz3/<room>/s        beacon, retained, host → everyone ("room alive?")
+     fz3/<room>/h        player → host   {"i":"<pid>","m":{…message…}}
+     fz3/<room>/p/<pid>  host → this player (welcome, question, …)
+
+   NO LIBRARY: the MQTT 3.1.1 packets we need (CONNECT/CONNACK/
+   SUBSCRIBE/SUBACK/PUBLISH/PUBACK/PINGREQ/PINGRESP/DISCONNECT) are
+   encoded and parsed right here – no CDN, no 300 kB blob, nothing to
+   load from a third party. The whole file is ~10 kB and readable.  */
+
+const NET = (() => {
+  /* ---------- configuration ---------- */
+  const DEFAULT_BROKERS = [
+    { name: "emqx", url: "wss://broker.emqx.io:8084/mqtt" },
+    { name: "hivemq", url: "wss://broker.hivemq.com:8884/mqtt" },
+    { name: "mosquitto", url: "wss://test.mosquitto.org:8081/mqtt" },
+  ];
+  let BROKERS = DEFAULT_BROKERS.slice();
+  const TOPIC_BASE = "fz3";
+  const KEEPALIVE_S = 30; /* MQTT keepalive → PINGREQ every 15 s     */
+  const BEACON_MS = 15000; /* host republishes the room beacon        */
+  const BEACON_FRESH_MS = 45000; /* newer than this = room alive      */
+  const CONNECT_TIMEOUT_MS = 7000; /* broker handshake timeout        */
+  const PROBE_BEACON_MS = 2500; /* wait for the retained beacon       */
+  const MAX_PACKET = 131072; /* parser guard against garbage          */
+
+  const TE = new TextEncoder();
+  const TD = new TextDecoder();
+  const now = () => Date.now();
+  const rand = () => Math.random().toString(36).slice(2, 10);
+
+  function topic(room, ...rest) {
+    return TOPIC_BASE + "/" + room + (rest.length ? "/" + rest.join("/") : "");
+  }
+  function cleanRoom(code) {
+    return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  }
+
+  /* ================= MQTT 3.1.1 packet codec ================= */
+  function mStr(s) {
+    const b = TE.encode(s);
+    if (b.length > 65535) throw new Error("string too long");
+    const out = new Uint8Array(b.length + 2);
+    out[0] = b.length >> 8;
+    out[1] = b.length & 255;
+    out.set(b, 2);
+    return out;
+  }
+  function remLenBytes(n) {
+    const out = [];
+    do {
+      let d = n % 128;
+      n = Math.floor(n / 128);
+      if (n > 0) d |= 128;
+      out.push(d);
+    } while (n > 0 && out.length < 4);
+    return Uint8Array.from(out);
+  }
+  function mPacket(typeFlags, body) {
+    const rl = remLenBytes(body.length);
+    const out = new Uint8Array(1 + rl.length + body.length);
+    out[0] = typeFlags;
+    out.set(rl, 1);
+    out.set(body, 1 + rl.length);
+    return out;
+  }
+  function concatBytes(parts) {
+    let n = 0;
+    parts.forEach((p) => (n += p.length));
+    const out = new Uint8Array(n);
+    let off = 0;
+    parts.forEach((p) => {
+      out.set(p, off);
+      off += p.length;
+    });
+    return out;
+  }
+  const u16 = (n) => Uint8Array.from([(n >> 8) & 255, n & 255]);
+
+  function buildConnect(clientId, will) {
+    const flags = 0x02 /* clean session */ | (will ? 0x04 | ((will.qos & 3) << 3) | (will.retain ? 0x20 : 0) : 0);
+    const parts = [mStr("MQTT"), Uint8Array.from([4]), Uint8Array.from([flags]), u16(KEEPALIVE_S), mStr(clientId)];
+    if (will) parts.push(mStr(will.topic), mStr(String(will.payload)));
+    return mPacket(0x10, concatBytes(parts));
+  }
+  function buildSubscribe(pktId, subs) {
+    const parts = [u16(pktId)];
+    subs.forEach((s) => parts.push(mStr(s.topic), Uint8Array.from([s.qos & 3])));
+    return mPacket(0x82, concatBytes(parts));
+  }
+  let _pktSeq = 0;
+  function nextPktId() {
+    _pktSeq = (_pktSeq + 1) & 0xffff;
+    if (_pktSeq === 0) _pktSeq = 1;
+    return _pktSeq;
+  }
+  function buildPublish(topicStr, payload, qos, retain, forcePid, dup) {
+    const pay = typeof payload === "string" ? TE.encode(payload) : payload;
+    const parts = [mStr(topicStr)];
+    let pid = 0;
+    if (qos > 0) {
+      pid = forcePid || nextPktId();
+      parts.push(u16(pid));
+    }
+    const typeFlags = 0x30 | ((qos & 3) << 1) | (dup ? 0x08 : 0) | (retain ? 0x01 : 0);
+    return mPacket(typeFlags, concatBytes([...parts, pay]));
+  }
+
+  /* incremental parser: WebSocket messages may split or merge frames */
+  class MqttParser {
+    constructor() {
+      this.buf = new Uint8Array(0);
+    }
+    push(chunk) {
+      const nb = new Uint8Array(this.buf.length + chunk.length);
+      nb.set(this.buf);
+      nb.set(chunk, this.buf.length);
+      this.buf = nb;
+    }
+    /* returns one entry per COMPLETE packet, [] when more bytes needed */
+    drain() {
+      const out = [];
+      for (;;) {
+        const b = this.buf;
+        if (b.length < 2) break;
+        const type = b[0] >> 4;
+        const flags = b[0] & 0x0f;
+        let rl = 0,
+          mult = 1,
+          i = 1;
+        let complete = true;
+        for (;;) {
+          if (i >= b.length) {
+            complete = false;
+            break;
+          }
+          const d = b[i++];
+          rl += (d & 127) * mult;
+          mult *= 128;
+          if (!(d & 128)) break;
+          if (i > 4) throw new Error("bad remaining length");
+        }
+        if (!complete) break;
+        if (rl > MAX_PACKET) throw new Error("packet too large");
+        if (b.length < i + rl) break; /* body still incomplete */
+        out.push({ type, flags, body: b.slice(i, i + rl) });
+        this.buf = b.slice(i + rl);
+      }
+      return out;
+    }
+  }
+  function parsePublish(p) {
+    const b = p.body;
+    const tlen = (b[0] << 8) | b[1];
+    const topicStr = TD.decode(b.slice(2, 2 + tlen));
+    let off = 2 + tlen;
+    let pid = 0;
+    const qos = (p.flags & 0x06) >> 1;
+    if (qos > 0) {
+      pid = (b[off] << 8) | b[off + 1];
+      off += 2;
+    }
+    return { topic: topicStr, pid, qos, retain: !!(p.flags & 0x01), payload: TD.decode(b.slice(off)) };
+  }
+
+  /* ================= one broker connection ================= */
+  /* MqttLink = one lifecycle (connect → run → down). Retries are
+     orchestrated above it, so every state is explicit and testable.  */
+  class MqttLink {
+    constructor(cfg) {
+      this.name = cfg.name;
+      this.url = cfg.url;
+      this.clientId = cfg.clientId;
+      this.will = cfg.will || null;
+      this.onReady = cfg.onReady || (() => {});
+      this.onMessage = cfg.onMessage || (() => {}); /* (topic, payload, retained) */
+      this.onDown = cfg.onDown || (() => {});
+      this.ws = null;
+      this.parser = new MqttParser();
+      this.state = "idle"; /* idle → connecting → ready → down */
+      this.subs = [];
+      this.pingT = null;
+      this.retryT = null;
+      this.timeoutT = null;
+      this.inflight = new Map(); /* pktId → qos1 publish awaiting PUBACK */
+      this.intentional = false;
+    }
+    connect() {
+      if (this.state !== "idle") return;
+      this.state = "connecting";
+      let ws;
+      try {
+        /* "mqtt" is the standardized WebSocket subprotocol (OASIS):
+           EMQX closes the socket immediately without it                */
+        ws = new WebSocket(this.url, "mqtt");
+      } catch (e) {
+        this._down("websocket-error");
+        return;
+      }
+      this.ws = ws;
+      ws.binaryType = "arraybuffer";
+      this.timeoutT = setTimeout(() => {
+        if (this.state === "connecting") this._down("timeout");
+      }, CONNECT_TIMEOUT_MS);
+      ws.onopen = () => {
+        if (this.state !== "connecting") return;
+        this._send(buildConnect(this.clientId, this.will));
+      };
+      ws.onmessage = (ev) => {
+        if (this.state === "down") return;
+        try {
+          const data = ev.data;
+          if (typeof data === "string") return;
+          this.lastRx = now();
+          this.parser.push(new Uint8Array(data));
+          for (const p of this.parser.drain()) this._onPacket(p);
+        } catch (e) {
+          this._down("parse-error");
+        }
+      };
+      ws.onclose = () => this._down("closed");
+      ws.onerror = () => {};
+    }
+    _onPacket(p) {
+      if (p.type === 2) {
+        /* CONNACK */
+        if (this.state !== "connecting") return;
+        if (p.body[1] !== 0) {
+          this._down("connack-" + p.body[1]);
+          return;
+        }
+        this.state = "ready";
+        this.lastRx = now();
+        clearTimeout(this.timeoutT);
+        this.pingT = setInterval(() => {
+          if (this.state !== "ready") return;
+          /* a ready link that has not heard ANYTHING from the broker for
+             35 s is dead in practice (half-open TCP, throttled middlebox)
+             – tearing it down triggers the supervisor's respawn. The
+             app-level pings/pongs keep a healthy link well under that. */
+          if (now() - this.lastRx > 35000) {
+            this._down("keepalive-silence");
+            return;
+          }
+          this._send(Uint8Array.from([0xc0, 0x00]));
+        }, Math.floor((KEEPALIVE_S * 1000) / 2));
+        /* qos1 delivery: resend anything the broker did not acknowledge
+           (public brokers occasionally drop bursts – a retry after 2 s
+           turns a lost message into a delayed one)                    */
+        this.retryT = setInterval(() => {
+          if (this.state !== "ready") return;
+          const t = now();
+          this.inflight.forEach((e, pid) => {
+            if (t - e.t0 > 2000) {
+              if (e.tries >= 3) {
+                this.inflight.delete(pid); /* gave up – the app layer heals */
+                return;
+              }
+              e.tries++;
+              e.t0 = t;
+              try {
+                this._send(buildPublish(e.topic, e.payload, 1, e.retain, pid, true));
+              } catch (err) {}
+            }
+          });
+        }, 1000);
+        if (this.subs.length) this._flushSubs();
+        else this.onReady(this);
+      } else if (p.type === 9) {
+        /* SUBACK */
+        this.onReady(this);
+      } else if (p.type === 4) {
+        /* PUBACK – our qos1 publish arrived at the broker */
+        const pid = (p.body[0] << 8) | p.body[1];
+        this.inflight.delete(pid);
+      } else if (p.type === 3) {
+        /* PUBLISH */
+        const m = parsePublish(p);
+        if (m.qos > 0 && m.pid) this._send(mPacket(0x40, u16(m.pid))); /* PUBACK */
+        try {
+          this.onMessage(m.topic, m.payload, m.retain);
+        } catch (e) {}
+      }
+      /* PINGRESP (13): nothing to do – the socket is alive */
+    }
+    subscribe(list) {
+      list.forEach((s) => {
+        const hit = this.subs.find((x) => x.topic === s.topic);
+        if (hit) hit.qos = Math.max(hit.qos, s.qos);
+        else this.subs.push(s);
+      });
+      if (this.state === "ready") this._flushSubs();
+    }
+    _flushSubs() {
+      if (!this.subs.length) return;
+      this._send(buildSubscribe(nextPktId(), this.subs));
+    }
+    publish(topicStr, payload, qos, retain) {
+      if (this.state !== "ready") return false;
+      qos = qos || 0;
+      retain = !!retain;
+      if (qos === 0) {
+        this._send(buildPublish(topicStr, payload, 0, retain, 0, false));
+        return true;
+      }
+      const pid = nextPktId();
+      this.inflight.set(pid, { topic: topicStr, payload, retain, tries: 0, t0: now() });
+      this._send(buildPublish(topicStr, payload, qos, retain, pid, false));
+      return true;
+    }
+    _send(bytes) {
+      try {
+        this.ws.send(bytes);
+      } catch (e) {
+        this._down("send-error");
+      }
+    }
+    _down(reason) {
+      if (this.state === "down") return;
+      this.state = "down";
+      clearTimeout(this.timeoutT);
+      clearInterval(this.pingT);
+      clearInterval(this.retryT);
+      this.inflight.clear();
+      try {
+        if (this.ws) {
+          this.ws.onclose = this.ws.onerror = this.ws.onmessage = this.ws.onopen = null;
+          this.ws.close();
+        }
+      } catch (e) {}
+      this.ws = null;
+      this.onDown(reason);
+    }
+    disconnect() {
+      /* clean shutdown: DISCONNECT packet → the broker fires no last will */
+      this.intentional = true;
+      if (this.state === "ready") {
+        try {
+          this.ws.send(Uint8Array.from([0xe0, 0x00]));
+        } catch (e) {}
+      }
+      this._down("disconnect");
+    }
+  }
+
+  /* =================================================================
+     HOST side – connected to EVERY broker at once
+     ================================================================= */
+  const H = { running: false, gen: 0, room: "", links: {}, inflight: new Set(), beaconT: {}, retry: {}, playerBroker: new Map(), handlers: {}, wasUp: 0 };
+
+  const beaconPayload = (dead) => JSON.stringify({ a: "feliz", v: 3, c: H.room, dead: dead ? 1 : 0, ts: now() });
+  const T_S = () => topic(H.room, "s");
+  const T_H = () => topic(H.room, "h");
+  const T_P = (pid) => topic(H.room, "p", pid);
+
+  function startHost(code, handlers) {
+    stopHost();
+    H.running = true;
+    H.room = cleanRoom(code);
+    H.handlers = handlers || {};
+    H.playerBroker = new Map();
+    H.wasUp = 0;
+    const gen = ++H.gen;
+    BROKERS.forEach((b, i) => spawnHostBroker(i, 0, gen));
+  }
+  function spawnHostBroker(i, delay, gen) {
+    if (!H.running || gen !== H.gen) return;
+    const b = BROKERS[i];
+    if (!b) return; /* list may have shrunk since this was scheduled */
+    setTimeout(() => {
+      if (!H.running || gen !== H.gen) return;
+      const link = new MqttLink({
+        name: b.name,
+        url: b.url,
+        clientId: "feliz-h-" + H.room.toLowerCase() + "-" + rand(),
+        /* last will: if the host dies without a clean shutdown, the
+           broker itself marks the room dead – phones see it at once   */
+        will: { topic: topic(H.room, "s"), payload: beaconPayload(true), qos: 0, retain: true },
+        onReady: (lk) => {
+          H.inflight.delete(lk);
+          if (gen !== H.gen || !H.running) {
+            lk.disconnect();
+            return;
+          }
+          H.links[i] = lk;
+          H.retry[i] = 0;
+          lk.subscribe([{ topic: T_H(), qos: 1 }]);
+          lk.publish(T_S(), beaconPayload(false), 0, true);
+          clearInterval(H.beaconT[i]);
+          H.beaconT[i] = setInterval(() => {
+            if (H.running && gen === H.gen && H.links[i] === lk && lk.state === "ready") lk.publish(T_S(), beaconPayload(false), 0, true);
+          }, BEACON_MS);
+          hStatus();
+        },
+        onMessage: (topicStr, payload) => {
+          if (gen !== H.gen || !H.running || topicStr !== T_H()) return;
+          let env = null;
+          try {
+            env = JSON.parse(payload);
+          } catch (e) {}
+          if (!env || typeof env.i !== "string" || !env.m || typeof env.m !== "object") return;
+          /* the id becomes part of a topic path – never trust it raw */
+          const pid = env.i.replace(/[^A-Za-z0-9-]/g, "").slice(0, 24);
+          if (!pid) return;
+          H.playerBroker.set(pid, i); /* remember where this player lives */
+          if (H.handlers.onMessage) H.handlers.onMessage(pid, env.m);
+        },
+        onDown: () => {
+          H.inflight.delete(link);
+          if (H.links[i] === link) delete H.links[i];
+          clearInterval(H.beaconT[i]);
+          hStatus();
+          if (H.running && gen === H.gen) {
+            /* backoff 2 s → 4 → 8 … capped at 60 s, forever */
+            H.retry[i] = (H.retry[i] || 0) + 1;
+            spawnHostBroker(i, Math.min(60000, 2000 * Math.pow(2, Math.min(6, H.retry[i] - 1))), gen);
+          }
+        },
+      });
+      H.inflight.add(link);
+      link.connect();
+    }, delay || 0);
+  }
+  function hStatus() {
+    const up = Object.keys(H.links).length;
+    if (H.handlers.onStatus) H.handlers.onStatus(up, BROKERS.length, H.wasUp);
+    if (up > H.wasUp) H.wasUp = up;
+  }
+  function hostSend(rawPid, msg) {
+    if (!H.running || typeof msg !== "object") return;
+    const pid = String(rawPid).replace(/[^A-Za-z0-9-]/g, "").slice(0, 24);
+    if (!pid) return;
+    const data = JSON.stringify(msg);
+    const i = H.playerBroker.get(pid);
+    if (i != null && H.links[i] && H.links[i].state === "ready") {
+      H.links[i].publish(T_P(pid), data, 1, false);
+    } else {
+      /* unknown player or their broker just dropped → try them all */
+      Object.values(H.links).forEach((lk) => lk.publish(T_P(pid), data, 1, false));
+    }
+  }
+  function stopHost() {
+    H.gen++; /* invalidates every callback of links that are still connecting */
+    if (!H.running && !Object.keys(H.links).length && !H.inflight.size) return;
+    H.running = false;
+    Object.keys(H.beaconT).forEach((k) => clearInterval(H.beaconT[k]));
+    H.beaconT = {};
+    /* clear the beacon FIRST (needs a live connection), then hang up */
+    Object.values(H.links).forEach((lk) => {
+      lk.publish(T_S(), "", 0, true); /* room closed on purpose → remove the beacon */
+    });
+    const all = new Set([...Object.values(H.links), ...H.inflight]);
+    all.forEach((lk) => {
+      lk.onMessage = () => {};
+      lk.onDown = () => {};
+      lk.disconnect();
+    });
+    H.links = {};
+    H.inflight = new Set();
+    H.playerBroker = new Map();
+  }
+
+  /* =================================================================
+     PLAYER side – probe all brokers, keep the one that carries the room
+     ================================================================= */
+  const P = { running: false, gen: 0, room: "", pid: "", handlers: {}, main: null, mainIdx: -1, probes: [], probeGen: 0, status: "idle", retryTO: null, retry: 0, offlineSince: 0 };
+
+  const pT_S = () => topic(P.room, "s");
+  const pT_H = () => topic(P.room, "h");
+  const pT_P = () => topic(P.room, "p", P.pid);
+
+  function pSet(status, info) {
+    P.status = status;
+    if (P.handlers.onStatus) P.handlers.onStatus(status, info);
+  }
+
+  function startPlayer(code, pid, handlers) {
+    stopPlayer();
+    P.running = true;
+    P.gen++; /* new session – stale links of the old one can never return */
+    P.room = cleanRoom(code);
+    P.pid = String(pid || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 24);
+    P.handlers = handlers || {};
+    P.retry = 0;
+    probe();
+  }
+
+  /* Which broker to try first is derived from the player id – a whole
+     class spreads evenly over all brokers instead of piling onto the
+     first one (public brokers throttle bursts from one source).     */
+  function prefOrder(seed) {
+    let h = 0;
+    const s = String(seed || "");
+    for (let i = 0; i < s.length; i++) h = ((h * 31 + s.charCodeAt(i)) >>> 0) % 100003;
+    const n = BROKERS.length;
+    const off = n ? h % n : 0;
+    return Array.from({ length: n }, (_, k) => (off + k) % n);
+  }
+
+  /* Connect to every broker (in the per-player order, gently staggered);
+     each reports whether the room beacon is there (and fresh).
+     Decision:
+       1. the first broker with a FRESH beacon wins (per-player order)
+       2. none fresh, but a live-looking beacon somewhere → try there
+          (covers phones with a wrong clock; the join handshake decides)
+       3. nothing anywhere → one silent retry (the host may still be
+          connecting), then "notfound"                              */
+  function probe() {
+    if (!P.running) return;
+    pSet("probing");
+    killProbes();
+    const gen = ++P.probeGen;
+    const order = prefOrder(P.pid);
+    const results = BROKERS.map(() => ({ conn: false, beacon: null, dead: false, fresh: false, done: false }));
+    let used = false;
+
+    const useBroker = (i) => {
+      if (used || gen !== P.probeGen || !P.running) return;
+      used = true;
+      const link = P.probes[i];
+      P.probes = P.probes.map((lk, idx) => {
+        if (idx !== i && lk) {
+          lk.onMessage = () => {};
+          lk.onDown = () => {};
+          lk.disconnect();
+        }
+        return null;
+      });
+      if (!link || link.state !== "ready") {
+        setTimeout(() => {
+          if (P.running && gen === P.probeGen && !P.main) probe();
+        }, 2000);
+        return;
+      }
+      P.main = link;
+      P.mainIdx = i;
+      wireMain(link, i);
+      pSet("online");
+      if (P.handlers.onOnline) P.handlers.onOnline(); /* client (re)identifies itself */
+    };
+
+    const settle = () => {
+      if (used || gen !== P.probeGen || !P.running) return;
+      for (const i of order) {
+        if (results[i].fresh) {
+          useBroker(i);
+          return;
+        }
+      }
+      if (results.every((r) => r.done)) {
+        for (const i of order) {
+          if (results[i].beacon && !results[i].dead) {
+            useBroker(i);
+            return;
+          }
+        }
+        P.retry++;
+        if (P.retry <= 1) {
+          /* host maybe still connecting its brokers → look once more */
+          P.retryTO = setTimeout(() => {
+            if (P.running && gen === P.probeGen && !used && !P.main) probe();
+          }, 2500);
+          return;
+        }
+        killProbes();
+        const reachedAny = results.some((r) => r.conn);
+        pSet("notfound", { reached: reachedAny });
+      }
+    };
+
+    order.forEach((i, pos) => {
+      const b = BROKERS[i];
+      setTimeout(() => {
+        if (gen !== P.probeGen || used || !P.running || !b) return;
+        const link = new MqttLink({
+        name: b.name,
+        url: b.url,
+        clientId: "feliz-p-" + rand(),
+        onReady: (lk) => {
+          if (gen !== P.probeGen) {
+            lk.disconnect();
+            return;
+          }
+          results[i].conn = true;
+          /* retained beacon arrives right after the SUBACK – give the
+             broker a short, fixed window to deliver it                */
+          setTimeout(() => {
+            if (gen !== P.probeGen || used) return;
+            results[i].done = true;
+            settle();
+          }, PROBE_BEACON_MS);
+        },
+        onMessage: (topicStr, payload) => {
+          if (gen !== P.probeGen || used || topicStr !== pT_S()) return;
+          let bc = null;
+          try {
+            bc = JSON.parse(payload);
+          } catch (e) {}
+          if (!bc || bc.a !== "feliz" || bc.c !== P.room) return;
+          results[i].beacon = bc;
+          results[i].dead = !!bc.dead;
+          results[i].fresh = !bc.dead && typeof bc.ts === "number" && Math.abs(now() - bc.ts) < BEACON_FRESH_MS;
+          if (results[i].fresh) useBroker(i);
+        },
+        onDown: () => {
+          if (gen !== P.probeGen || used) return;
+          results[i].done = true;
+          settle();
+        },
+      });
+        P.probes[i] = link;
+        link.subscribe([{ topic: pT_S(), qos: 0 }]);
+        link.connect();
+      }, pos * 120); /* gentle stagger – a class of 30 scanning at once */
+    });
+  }
+  function killProbes() {
+    clearTimeout(P.retryTO);
+    P.probes.forEach((lk) => {
+      if (lk) {
+        lk.onMessage = () => {};
+        lk.onDown = () => {};
+        lk.disconnect();
+      }
+    });
+    P.probes = [];
+  }
+
+  /* the main link: personal topic + beacon watcher (room-closed note) */
+  function wireMain(link, i) {
+    link.subscribe([
+      { topic: pT_P(), qos: 1 },
+      { topic: pT_S(), qos: 0 },
+    ]);
+    link.onMessage = (topicStr, payload) => {
+      if (topicStr === pT_P()) {
+        let m = null;
+        try {
+          m = JSON.parse(payload);
+        } catch (e) {}
+        if (m && typeof m === "object" && P.handlers.onMessage) P.handlers.onMessage(m);
+      } else if (topicStr === pT_S()) {
+        let bc = null;
+        try {
+          bc = JSON.parse(payload);
+        } catch (e) {}
+        if (bc && bc.a === "feliz" && bc.c === P.room && bc.dead && P.handlers.onRoomDead) P.handlers.onRoomDead();
+      }
+    };
+    link.onDown = () => {
+      if (P.main !== link) return;
+      P.main = null;
+      if (!P.running) return;
+      pSet("offline");
+      P.offlineSince = now();
+      /* gentle first: same broker again (covers short network blips),
+         3 tries (1.5 s, 2 s, 4 s) – then a full re-probe so another
+         broker takes over                                       */
+      reconnectBroker(i, 0);
+    };
+  }
+  function reconnectBroker(i, attempt) {
+    if (!P.running || P.main) return;
+    const gen = P.gen;
+    setTimeout(() => {
+      if (!P.running || P.main || gen !== P.gen) return;
+      const b = BROKERS[i];
+      if (!b) {
+        probe();
+        return;
+      }
+      const link = new MqttLink({
+        name: b.name,
+        url: b.url,
+        clientId: "feliz-p-" + rand(),
+        onReady: (lk) => {
+          if (!P.running || gen !== P.gen) {
+            lk.disconnect();
+            return;
+          }
+          P.main = lk;
+          P.mainIdx = i;
+          wireMain(lk, i);
+          pSet("online");
+          if (P.handlers.onOnline) P.handlers.onOnline();
+        },
+        onDown: () => {
+          if (P.main === link) P.main = null;
+          if (!P.running || gen !== P.gen) return;
+          if (attempt < 2) reconnectBroker(i, attempt + 1);
+          else probe(); /* full failover to another broker */
+        },
+      });
+      link.connect();
+    }, attempt === 0 ? 1500 : 2000 * Math.pow(2, attempt - 1));
+  }
+
+  function playerSend(msg) {
+    if (!P.running || !P.main || P.main.state !== "ready" || typeof msg !== "object") return false;
+    return P.main.publish(pT_H(), JSON.stringify({ i: P.pid, m: msg }), 1, false);
+  }
+  function playerOnline() {
+    return !!(P.running && P.main && P.main.state === "ready");
+  }
+  function playerReprobe() {
+    if (!P.running) return;
+    if (P.main) {
+      const old = P.main;
+      P.main = null;
+      old.onMessage = () => {};
+      old.onDown = () => {};
+      old.disconnect();
+    }
+    P.retry = 0;
+    probe();
+  }
+  function stopPlayer() {
+    P.gen++; /* invalidates links that are still connecting */
+    P.running = false;
+    killProbes();
+    if (P.main) {
+      const old = P.main;
+      P.main = null;
+      old.onMessage = () => {};
+      old.onDown = () => {};
+      old.disconnect();
+    }
+    P.status = "idle";
+  }
+
+  /* returning to the foreground: sockets frozen by the OS die silently
+     (iOS/Android). A fresh probe is the fastest honest answer.       */
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      if (P.running && !P.main) probe();
+    });
+  }
+
+  /* ---------- public API ---------- */
+  return {
+    /* broker list can be replaced (selfhost, other public brokers)
+       BEFORE startHost/startPlayer – entries: {name, url}          */
+    setBrokers(list) {
+      BROKERS = Array.isArray(list) && list.some((b) => b && b.url) ? list.filter((b) => b && b.url).slice() : DEFAULT_BROKERS.slice();
+    },
+    brokers: () => BROKERS.slice(),
+    /* host */
+    startHost,
+    stopHost,
+    hostSend,
+    hostOnline: () => Object.keys(H.links).length,
+    /* player */
+    startPlayer,
+    stopPlayer,
+    playerSend,
+    playerOnline,
+    playerReprobe,
+    playerStatus: () => P.status,
+    playerOfflineSince: () => P.offlineSince,
+    /* tests */
+    _codec: { buildConnect, buildSubscribe, buildPublish, MqttParser, parsePublish, MqttLink },
+  };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = NET;
+
+</script>
+<!-- END js/net.js?v=300 -->
+
+    
+<!-- BEGIN js/audio.js?v=300 -->
 <script  defer>
 "use strict";
 
@@ -6116,10 +6795,10 @@ const SFX = (() => {
 ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, () => AudioCore.ensure(), { once: true, capture: true }));
 
 </script>
-<!-- END js/audio.js?v=223 -->
+<!-- END js/audio.js?v=300 -->
 
     
-<!-- BEGIN js/qr.js?v=223 -->
+<!-- BEGIN js/qr.js?v=300 -->
 <script  defer>
 "use strict";
 
@@ -6370,10 +7049,10 @@ const QR = (() => {
 })();
 
 </script>
-<!-- END js/qr.js?v=223 -->
+<!-- END js/qr.js?v=300 -->
 
     
-<!-- BEGIN js/import.js?v=223 -->
+<!-- BEGIN js/import.js?v=300 -->
 <script  defer>
 "use strict";
 
@@ -7251,12 +7930,24 @@ async function handleFile(file) {
 }
 
 </script>
-<!-- END js/import.js?v=223 -->
+<!-- END js/import.js?v=300 -->
 
     
-<!-- BEGIN js/host.js?v=223 -->
+<!-- BEGIN js/host.js?v=300 -->
 <script  defer>
 "use strict";
+/* v3.0 – NEW ROOM CONNECTION (js/net.js, MQTT over public brokers):
+   The old PeerJS/WebRTC transport needed a direct UDP path from the
+   host to every single phone – exactly what school firewalls, WLAN
+   guest networks and carrier CGNAT (DS-Lite) refuse. Now every device
+   holds ONE outbound TLS WebSocket to a free public MQTT broker
+   (broker.emqx.io / broker.hivemq.com / test.mosquitto.org – no
+   account, no key, no cost), the host is connected to ALL brokers at
+   once and every phone automatically uses the first broker it can
+   reach that carries the room. No NAT traversal, no TURN, no
+   signalling server that can lose the room id. The messages are the
+   same as in v2.x – only the wire changed (see net.js). This file
+   keeps its whole game logic; only the connection plumbing moved.   */
 /* v2.22 – four fixes from your classroom test:
    • TYPE-IN QUESTIONS ON THE PHONES: every question now runs through
      normQType() before the game starts. Until now the phones showed
@@ -7330,11 +8021,11 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
   };
   console.warn("[Feliz] core.js older than host.js – formatting inactive, hard-refresh (Ctrl+F5)");
 }
-console.info("[Feliz] host.js v2.23 · create.js + library.js now package files too");
+console.info("[Feliz] host.js v3.0 · new MQTT room connection (net.js), game logic unchanged");
 /* v2.17: visible version badge so "old code still served" is provable */
 if (document.body) {
   const badge = document.createElement("div");
-  badge.textContent = "Feliz v2.23";
+  badge.textContent = "Feliz v3.0";
   badge.title = "Zeigt die tatsächlich laufende Version. Fehlt dieses Eckchen nach einem Neuladen, dient der Browser noch eine alte Datei aus dem Cache: hart nachladen (Strg+F5).";
   badge.style.cssText =
     "position:fixed;left:8px;bottom:8px;z-index:99999;opacity:.45;font:11px/1.5 monospace;pointer-events:none";
@@ -7406,7 +8097,6 @@ const G = {
   quiz: null,
   code: "",
   joinURL: "",
-  peer: null,
   players: [],
   started: false,
   solo: false,
@@ -7528,7 +8218,12 @@ function makeCode() {
   return s;
 }
 function conns() {
-  return G.players.filter((p) => p.conn && p.alive).map((p) => p.conn);
+  /* v3.0: virtual connections – one per live player. .send() routes
+     through net.js to the broker that phone actually uses, .playerRef
+     keeps the rest of the game code (results, podium, waage) as-is.  */
+  return G.players
+    .filter((p) => !p.bot && p.pid && p.alive)
+    .map((p) => ({ playerRef: p, open: true, send: (msg) => NET.hostSend(p.pid, msg) }));
 }
 
 function joinBase() {
@@ -7565,8 +8260,8 @@ function enterLobby() {
   drawQR(G.joinURL);
   updateJoinHint();
   renderLobby();
-  destroyAllPeers(); /* v2.14: includes retired peers from the previous round */
-  setupPeer();
+  NET.stopHost(); /* close a leftover room of the previous round */
+  setupRoom();
 }
 function drawQR(text) {
   const cvs = $("#qrCanvas");
@@ -7586,151 +8281,36 @@ function drawQR(text) {
     toast(T("The QR code could not be generated – copy the link instead."), "err");
   }
 }
-/* =============== peer server connection (self-healing) =============== */
-/* The broker socket can drop silently after a few minutes (school
-   NAT kills idle connections). PeerJS fires "disconnected" – NOT an
-   error. Without a reconnect the room id vanishes from the broker:
-   players already in keep playing (their connections are direct),
-   but every NEW joiner gets "room not found" – code is correct.
-   Verified against the peerjs 1.5.5 source:
-   – the socket has NO auto-reconnect; reconnect() must be called
-   – PeerServer frees the room id the moment the socket dies, and
-     offers expire after 5 s → a short healing window is enough
-   – peer.destroy() closes ALL data connections (this used to kick
-   every player out whenever the room re-registered)                */
-let peerGen = 0; /* generation counter – stale events of replaced peers are ignored */
-let peerWanted = false; /* false = room closed on purpose (exit) */
-let peerFails = 0; /* consecutive failed registrations – reset on success */
-let healTries = 0; /* healings without a successful re-registration in between */
-let healTO = null; /* debounce: one healing action at a time */
-let retiredPeers = []; /* v2.14: replaced peers that still carry live player connections */
-
-function setupPeer() {
-  if (typeof Peer === "undefined") {
-    toast(T("Connection service offline – students cannot join via QR. Demo players still work."), "err");
-    return;
-  }
-  peerWanted = true;
-  const gen = ++peerGen;
-  const p = new Peer(G.code, PEER_OPTS);
-  /* v2.14: assign right away – healPeer() must be able to act even
-     when the registration never completes (broker down at start)    */
-  G.peer = p;
-
-  p.on("open", () => {
-    if (gen !== peerGen) return;
-    healTries = 0;
-    if (peerFails > 0) toast(T("Room is reachable again – new joins work."), "ok");
-    peerFails = 0;
-  });
-
-  /* players connect (late joins, reconnects) – attached exactly once */
-  p.on("connection", (conn) => {
-    if (gen === peerGen) handleConn(conn);
-  });
-
-  /* silent broker drop – the #1 cause of "room not found" for later joiners */
-  p.on("disconnected", () => {
-    if (gen !== peerGen || !peerWanted) return;
-    toast(T("Connection hiccup – re-establishing the room …"));
-    healPeer();
-  });
-
-  p.on("error", (err) => {
-    if (gen !== peerGen || !peerWanted) return;
-    const type = err && err.type;
-    if (type === "unavailable-id") {
-      /* code taken by a ghost registration – roll a new code (QR updates) */
-      replacePeer(makeCode());
-    } else if (type === "peer-unavailable") {
-      /* a client vanished mid-handshake – irrelevant for the room */
-    } else if (["network", "server-error", "server-disconnected", "socket-error", "socket-disconnected", "ssl-unavailable", "socket-closed"].includes(type)) {
-      healPeer();
-    }
-    /* everything else concerns single connections – ignore */
+/* =============== v3.0 room connection (net.js, MQTT) =============== */
+/* The host is connected to every public broker AT THE SAME TIME and
+   publishes a retained "beacon" (fz3/<room>/s) on each of them:
+   • phones probe all brokers in parallel and keep the first one that
+     carries the room – a blocked or down broker costs nothing
+   • every player is routed over the broker their phone actually
+     reached (net.js remembers it per player id)
+   • if the host window dies, the broker itself marks the room dead
+     (MQTT last will) – no more "ghost rooms"
+   • broker drops heal on their own (backoff retry in net.js); the
+     game data itself never depended on the broker staying reachable   */
+let hostUp = 0;
+let hostEverUp = false;
+function setupRoom() {
+  hostUp = 0;
+  hostEverUp = false;
+  NET.startHost(G.code, {
+    onMessage: (pid, m) => routePlayerMsg(pid, m),
+    onStatus: (up) => {
+      if (up === 0 && hostUp > 0) toast(T("Connection service offline – students cannot join via QR. Demo players still work."), "err");
+      else if (up > 0 && hostUp === 0 && hostEverUp) toast(T("Room is reachable again – new joins work."), "ok");
+      hostUp = up;
+      if (up > 0) hostEverUp = true;
+    },
   });
 }
 
-/* gentle first: reconnect with the same code; fresh registration only if that fails */
-function healPeer() {
-  if (healTO || !peerWanted) return;
-  healTO = setTimeout(() => {
-    healTO = null;
-    if (!peerWanted) return;
-    const p = G.peer;
-    if (!p) {
-      /* v2.14: the peer never even registered (broker down when the
-         room was created). Healing used to dead-end here – nothing
-         retried until the page was reloaded.                        */
-      replacePeer();
-      return;
-    }
-    healTries++;
-    if (p.disconnected && !p.destroyed && healTries <= 3) {
-      try {
-        p.reconnect(); /* same room code, keeps all player connections */
-        return;
-      } catch (e) {}
-    }
-    replacePeer();
-  }, 900);
-}
-
-/* tear the peer down and re-register – with a new code if one is passed.
-   v2.14: while live players are connected the old peer is only RETIRED:
-   its signalling socket is cut (freeing the room id on the broker), but
-   the direct player connections keep working. destroy() would close
-   them all and kick everyone out mid-game.                            */
-function replacePeer(newCode) {
-  const p = G.peer;
-  if (p) {
-    if (G.players.some((x) => x.alive && !x.bot)) {
-      try {
-        p.disconnect(); /* keeps the data connections */
-      } catch (e) {}
-      retiredPeers.push(p);
-    } else {
-      try {
-        p.destroy();
-      } catch (e) {}
-    }
-    G.peer = null;
-  }
-  if (newCode) {
-    G.code = newCode;
-    G.joinURL = buildJoinURL(G.code);
-    drawQR(G.joinURL);
-    $("#joinUrl").textContent = joinHostText();
-    $("#joinCode").textContent = G.code;
-    updateJoinHint();
-  }
-  peerFails++;
-  if (peerFails === 4) toast(T("The connection service is hard to reach – retrying in the background …"), "err");
-  setTimeout(() => {
-    if (peerWanted) setupPeer();
-  }, Math.min(15000, 1500 * peerFails));
-}
-
-/* v2.14: destroy the current peer AND all retired ones */
-function destroyAllPeers() {
-  retiredPeers.forEach((rp) => {
-    try {
-      rp.destroy();
-    } catch (e) {}
-  });
-  retiredPeers = [];
-  if (G.peer) {
-    try {
-      G.peer.destroy();
-    } catch (e) {}
-    G.peer = null;
-  }
-}
-
-/* intentional shutdown (exit button) – stops all auto-healing */
+/* intentional shutdown (exit button) – closes the room on every broker */
 function closePeer() {
-  peerWanted = false;
-  destroyAllPeers();
+  NET.stopHost();
 }
 
 /* =============== v2.15: heartbeat watchdog & wake lock =============== */
@@ -7749,6 +8329,17 @@ setInterval(() => {
       changed = true;
     }
   });
+  /* v3.0: in the lobby, players who are gone for good (closed the
+     tab, walked away) also disappear from the grid after a minute –
+     with WebRTC that was the conn "close" event, now the silence of
+     their heartbeat does the same job                                  */
+  if (!G.started) {
+    const keep = G.players.filter((p) => p.bot || p.alive || !p.lastSeen || now - p.lastSeen < 60000);
+    if (keep.length !== G.players.length) {
+      G.players = keep;
+      changed = true;
+    }
+  }
   if (changed) {
     renderLobby();
     if (G.started) toast(T("A player lost the connection – they keep their score and can rejoin."));
@@ -7779,134 +8370,141 @@ document.addEventListener("visibilitychange", () => {
 });
 keepAwake();
 
-function handleConn(conn) {
-  conn.on("data", (m) => {
-    try {
-      if (!m || typeof m !== "object") return;
-      const pl = conn.playerRef;
-      if (pl) {
-        pl.lastSeen = performance.now();
-        if (!pl.alive) {
-          /* zombie link woke up (or watchdog marked them early) – any
-             traffic means the player is back                          */
-          pl.alive = true;
-          if (!G.started) renderLobby();
-        }
+/* v3.0: every message from a phone arrives here – the player id comes
+   from the transport envelope (net.js), the messages themselves are
+   the same as in v2.x. Unknown senders may only "join" – everything
+   else needs a joined player, exactly like the old connection
+   objects did.                                                          */
+function routePlayerMsg(pid, m) {
+  try {
+    if (!m || typeof m !== "object") return;
+    const pl = G.players.find((x) => !x.bot && x.pid === pid) || null;
+    if (pl) {
+      pl.lastSeen = performance.now();
+      if (!pl.alive) {
+        /* zombie phone woke up (or the watchdog marked them early) –
+           any traffic means the player is back                          */
+        pl.alive = true;
+        if (!G.started) renderLobby();
       }
-      if (m.t === "ping") {
-        /* v2.15 heartbeat: answer immediately. Keeps NAT mappings fresh
-           and lets the client watchdog notice silent links.             */
-        notePing(pl);
-        if (conn.open)
-          try {
-            conn.send({ t: "pong" });
-          } catch (e) {}
-        return;
+    }
+    if (m.t === "ping") {
+      /* heartbeat: answer immediately – and carry the game state with
+         it. The phone compares (question number, phase) against what
+         it has actually received and asks for a re-push of anything a
+         broker hiccup swallowed (see client.js "pong"). That turns a
+         lost one-shot push into a 5-second delay instead of a phone
+         that sits frozen for the rest of the round.                */
+      notePing(pl);
+      NET.hostSend(pid, { t: "pong", st: G.started ? G.state : "lobby", qi: G.qi });
+      return;
+    }
+    if (m.t === "ready") {
+      /* v2.22: the phone confirms it processed the welcome – and v3.0
+         uses the same message to CATCH UP: whatever phase is running,
+         the current screen is (re)sent, so a lost push, a dropped
+         broker link during the push or a mid-round rejoin all heal
+         within one heartbeat interval.                              */
+      notePing(pl);
+      if (G.started && (G.state === "active" || G.state === "info") && G.q) {
+        const q = G.q;
+        NET.hostSend(pid, {
+          t: "question",
+          i: G.qi,
+          n: G.order.length,
+          text: q.text,
+          desc: q.type === "info" ? q.desc || "" : null,
+          ans: Array.isArray(q.answers) ? q.answers : [],
+          time: q.time,
+          type: q.type || null,
+          media: q.media && q.media.kind === "img" ? { src: q.media.src } : null,
+        });
+        updateTSub();
+      } else if (G.state === "waage" && G.quiz && typeof waageQuestionList === "function") {
+        NET.hostSend(pid, { t: "waageStart", questions: waageQuestionList() });
+      } else if ((G.state === "result" || G.state === "score") && pl) {
+        /* their feedback got lost → rebuild and resend it */
+        const ranked = [...G.players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+        NET.hostSend(pid, {
+          t: "feedback",
+          i: G.qi,
+          ok: pl.lastDelta > 0,
+          pts: pl.lastDelta,
+          streak: pl.streak,
+          rank: ranked.indexOf(pl) + 1 || ranked.length,
+        });
+      } else if (G.state === "podium" && pl) {
+        const ranked = [...G.players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+        NET.hostSend(pid, {
+          t: "finish",
+          podium: ranked.slice(0, 3).map((x) => ({ name: x.name, animal: x.animal, score: x.score, color: x.color })),
+          you: { rank: ranked.indexOf(pl) + 1, score: pl.score, color: pl.color },
+        });
       }
-      if (m.t === "ready") {
-        /* v2.22: the phone confirms it processed the welcome. If a round
-           is running in balance mode, this is the safe moment to (re)send
-           the question list – it covers every startup and rejoin race.
-           The client ignores duplicates (waageStart dedup).             */
-        notePing(pl);
-        if (G.state === "waage" && G.quiz && typeof waageQuestionList === "function" && conn.open) {
-          try {
-            conn.send({ t: "waageStart", questions: waageQuestionList() });
-          } catch (e) {}
-        }
-        return;
-      }
-      if (m.t === "join") {
-        if (G.started && G.mode === "waage") {
-          /* v2.21: balance mode used to reject EVERY join with "busy" –
-             including kids whose connection had just dropped, who then
-             could never get back into their own player ("Guthaben").
-             Returning players (matching id, or matching name for older
-             devices) are revived now and receive the questions; only
-             genuinely NEW kids get the "next round" message, because a
-             fresh glass base would change the team sizes the round
-             started with.                                              */
-          const rid = typeof m.id === "string" && /^[A-Za-z0-9-]{4,24}$/.test(m.id) ? m.id : null;
-          const rname = String(m.name || "").trim().slice(0, 26);
-          const known = G.players.find(
-            (x) => !x.bot && ((rid && x.pid === rid) || (rname && x.name === rname)),
-          );
-          if (known) {
-            onJoin(conn, m); /* back into their OWN player – the question list follows below */
-            return;
-          }
-          conn.send({ t: "busy" });
-          setTimeout(() => {
-            try {
-              conn.close();
-            } catch (_) {}
-          }, 600);
+      return;
+    }
+    if (m.t === "join") {
+      if (G.started && G.mode === "waage") {
+        /* v2.21 kept: balance mode only lets returning players back in
+           (their own "Guthaben" player); genuinely new kids would change
+           the team sizes the round started with                       */
+        const rid = typeof m.id === "string" && /^[A-Za-z0-9-]{4,24}$/.test(m.id) ? m.id : null;
+        const rname = String(m.name || "").trim().slice(0, 26);
+        const known = G.players.find(
+          (x) => !x.bot && ((rid && x.pid === rid) || (rname && x.name === rname)),
+        );
+        if (known) {
+          onJoin(pid, m); /* back into their OWN player – the question list follows below */
           return;
         }
-        onJoin(conn, m); /* late joins are welcome in classic mode */
-      } else if (m.t === "answer") {
-        const p = conn.playerRef;
-        if (!p) return;
-        if (m.i !== G.qi) return;
-        /* host-side timing: fair for late joiners and reconnects */
-        const ms = G.state === "active" ? Math.max(0, performance.now() - G.qT0) : 0;
-        if (Array.isArray(m.order)) recordAnswer(p, m.order.map(Number), ms);
-        else if (typeof m.text === "string") recordAnswer(p, m.text.trim().slice(0, 64), ms);
-        else recordAnswer(p, m.c | 0, ms);
-      } else if (m.t === "waageAnswer") {
-        const p = conn.playerRef;
-        if (!p || G.state !== "waage" || !G.quiz) return;
-        const q = G.quiz.questions[m.qi];
-        if (!q) return;
-        let ok = false;
-        if (Array.isArray(m.order)) ok = String(m.order.map(Number)) === String(q.correctOrder);
-        else if (typeof m.text === "string") ok = acceptList(q).includes(plainText(m.text.slice(0, 64)).toLowerCase());
-        else ok = (m.c | 0) === q.correct;
-        conn.send({ t: "waageFeedback", ok });
-        if (ok) waageAddUnit(p);
+        NET.hostSend(pid, { t: "busy" });
+        return;
       }
-    } catch (e) {}
-  });
-  conn.on("close", () => {
-    const p = conn.playerRef;
-    /* v2.14: ignore connections that were superseded by a newer one
-       (identity takeover) – closing the old one must not kill the
-       revived player                                              */
-    if (!p || p.conn !== conn) return;
-    p.alive = false;
-    if (!G.started) {
-      G.players = G.players.filter((x) => x !== p);
-      renderLobby();
+      onJoin(pid, m); /* late joins are welcome in classic mode */
+    } else if (m.t === "answer") {
+      if (!pl) return;
+      if (m.i !== G.qi) return;
+      /* host-side timing: fair for late joiners and reconnects */
+      const ms = G.state === "active" ? Math.max(0, performance.now() - G.qT0) : 0;
+      if (Array.isArray(m.order)) recordAnswer(pl, m.order.map(Number), ms);
+      else if (typeof m.text === "string") recordAnswer(pl, m.text.trim().slice(0, 64), ms);
+      else recordAnswer(pl, m.c | 0, ms);
+    } else if (m.t === "waageAnswer") {
+      if (!pl || G.state !== "waage" || !G.quiz) return;
+      const q = G.quiz.questions[m.qi];
+      if (!q) return;
+      let ok = false;
+      if (Array.isArray(m.order)) ok = String(m.order.map(Number)) === String(q.correctOrder);
+      else if (typeof m.text === "string") ok = acceptList(q).includes(plainText(m.text.slice(0, 64)).toLowerCase());
+      else ok = (m.c | 0) === q.correct;
+      NET.hostSend(pid, { t: "waageFeedback", ok });
+      if (ok) waageAddUnit(pl);
     }
-  });
-  conn.on("error", () => {});
+  } catch (e) {}
 }
-function onJoin(conn, m) {
+function onJoin(pid, m) {
   const want = String(m.name || "")
     .trim()
     .slice(0, 26);
-  /* v2.20: players carry a persistent id from their device – matched
-     FIRST. The returning kid always lands back in THEIR OWN player:
-     score, streak and progress survive reloads, connection drops AND
-     name collisions (the v2.14 name takeover used to hijack the first
-     kid when a second one typed the same name). The name remains the
-     fallback for older clients without an id.                        */
-  const myId = typeof m.id === "string" && /^[A-Za-z0-9-]{4,24}$/.test(m.id) ? m.id : null;
+  /* v2.20 kept: the persistent player id ("Guthaben") is matched FIRST –
+     the returning kid always lands back in THEIR OWN player: score,
+     streak and progress survive reloads, connection drops AND name
+     collisions. v3.0: the id arrives in the transport envelope and in
+     the message (same value) – the envelope pid is the primary one.  */
+  const myId = /^[A-Za-z0-9-]{4,24}$/.test(pid)
+    ? pid
+    : typeof m.id === "string" && /^[A-Za-z0-9-]{4,24}$/.test(m.id)
+      ? m.id
+      : null;
   let p = myId ? G.players.find((x) => !x.bot && x.pid === myId) : null;
   if (!p) {
     /* fallback: same name as a dead (or ghost) player – v2.14 revival */
     p = want ? G.players.find((x) => !x.bot && x.name === want) : null;
+    if (p && myId) p.pid = myId; /* adopt the id for the next reconnect */
   }
   if (p) {
-    if (p.conn && p.conn !== conn) {
-      try {
-        p.conn.close(); /* fires the guarded close handler above */
-      } catch (e) {}
-    }
-    p.conn = conn;
     p.alive = true;
     p.answered = null;
-    if (myId) p.pid = myId;
     /* refresh the look – the kid may have re-picked on their device */
     if (typeof m.animal === "string" && /^[a-z0-9_-]{1,40}$/i.test(m.animal)) p.animal = m.animal;
     if (typeof m.color === "string" && COLORS.includes(m.color)) p.color = m.color;
@@ -7926,7 +8524,6 @@ function onJoin(conn, m) {
     p = {
       id: "p" + ++seq,
       pid: myId || "d" + Math.random().toString(36).slice(2, 10),
-      conn,
       name,
       animal,
       /* FIX: honour the colour the player picked on their device */
@@ -7941,15 +8538,14 @@ function onJoin(conn, m) {
     };
     G.players.push(p);
   }
-  conn.playerRef = p;
   p.lastSeen = performance.now();
   renderLobby();
   SFX.join();
-  conn.send({ t: "welcome", name: p.name, animal: p.animal, color: p.color, total: G.quiz ? G.quiz.questions.length : 0, net: 2 });
+  NET.hostSend(pid, { t: "welcome", name: p.name, animal: p.animal, color: p.color, total: G.quiz ? G.quiz.questions.length : 0, net: 3 });
   /* late joiner in the middle of a running question: push it directly */
   if (G.started && G.state === "active" && G.q) {
     const q = G.q;
-    conn.send({
+    NET.hostSend(pid, {
       t: "question",
       i: G.qi,
       n: G.order.length,
@@ -7965,7 +8561,7 @@ function onJoin(conn, m) {
     /* v2.21: (re)joiner during balance mode gets the question list at
        once – their phone plays along immediately instead of sitting
        on "waiting for the host" until the round ends              */
-    conn.send({ t: "waageStart", questions: waageQuestionList() });
+    NET.hostSend(pid, { t: "waageStart", questions: waageQuestionList() });
   }
 }
 function renderLobby() {
@@ -7988,7 +8584,6 @@ function addBots(n) {
       const nm = randomName(taken);
       G.players.push({
         id: "b" + ++seq,
-        conn: null,
         name: nm.name,
         animal: nm.animal,
         color: COLORS[G.players.length % COLORS.length],
@@ -8391,7 +8986,7 @@ function endQuestion() {
   conns().forEach((c) => {
     const p = c.playerRef;
     if (!p) return;
-    c.send({ t: "feedback", ok: p.lastDelta > 0, pts: p.lastDelta, streak: p.streak, rank: rankMap.get(p) || ranked.length });
+    c.send({ t: "feedback", i: G.qi, ok: p.lastDelta > 0, pts: p.lastDelta, streak: p.streak, rank: rankMap.get(p) || ranked.length });
   });
   const counts = !q.type && Array.isArray(q.answers) ? new Array(q.answers.length).fill(0) : [];
   if (!q.type)
@@ -8519,7 +9114,6 @@ function startSolo() {
     const nm = randomName();
     G.players.push({
       id: "s" + ++seq,
-      conn: null,
       name: I18N.lang === "de" ? "Du" : "You",
       animal: nm.animal,
       color: COLORS[0],
@@ -8750,10 +9344,10 @@ $("#podBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/host.js?v=223 -->
+<!-- END js/host.js?v=300 -->
 
     
-<!-- BEGIN js/waage.js?v=223 -->
+<!-- BEGIN js/waage.js?v=300 -->
 <script  defer>
 "use strict";
 
@@ -9328,10 +9922,10 @@ function waageVictory() {
 }
 
 </script>
-<!-- END js/waage.js?v=223 -->
+<!-- END js/waage.js?v=300 -->
 
     
-<!-- BEGIN js/create.js?v=223 -->
+<!-- BEGIN js/create.js?v=300 -->
 <script  defer>
 "use strict";
 
@@ -9672,10 +10266,10 @@ function exportCreateCsv() {
 console.info("[Feliz] create.js v2.23 · editor texts in EN/DE via T()/TT() (core.js) · live language switch");
 
 </script>
-<!-- END js/create.js?v=223 -->
+<!-- END js/create.js?v=300 -->
 
     
-<!-- BEGIN js/library.js?v=223 -->
+<!-- BEGIN js/library.js?v=300 -->
 <script  defer>
 "use strict";
 
@@ -10014,14 +10608,23 @@ function pvQEl(q, idx) {
 console.info("[Feliz] library.js v2.23 · library texts in EN/DE via T()/TT() (core.js) · quiz content never translated");
 
 </script>
-<!-- END js/library.js?v=223 -->
+<!-- END js/library.js?v=300 -->
 
     
-<!-- BEGIN js/client.js?v=223 -->
+<!-- BEGIN js/client.js?v=300 -->
 <script  defer>
 "use strict";
 
 /* =============== client (player device) =============== */
+/* v3.0 – NEW TRANSPORT (js/net.js · MQTT over public brokers):
+   no more PeerJS/WebRTC with its hole punching, TURN relays and the
+   flaky public signalling server. The phone opens ONE outbound TLS
+   WebSocket to a free public MQTT broker – it automatically picks the
+   first broker it can reach that carries the room, reconnects and
+   fails over on its own, and re-joins after every reconnect (score
+   and progress survive via the persistent player id). The iOS-26 /
+   HTTP/2 special case is gone too: these brokers speak plain
+   WebSocket upgrades. The messages are identical to v2.x.          */
 /* v2.22 – your four classroom findings:
    • TYPE-IN QUESTIONS: the input field now appears for every spelling
      of the question type – "input", "text", „Eingabe", „Tippen" … and
@@ -10094,8 +10697,8 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
     if (n) n.textContent = s == null ? "" : String(s);
   };
 }
-console.info("[Feliz] client.js v2.23 · unchanged except version line (create.js + library.js joined the package)");
-const C = { room: "", my: null, me: null, peer: null, conn: null, qi: -1, qT0: 0, answered: false, finished: false, retryTO: null, noRetry: false, recTries: 0, hostNet: 0, lastRx: 0, hbInt: null, recRelay: false, waageTs: 0 };
+console.info("[Feliz] client.js v3.0 · new MQTT transport (net.js), UI and game flow unchanged");
+const C = { room: "", my: null, me: null, pid: "", qi: -1, fbQi: -1, qT0: 0, answered: false, finished: false, retryTO: null, noRetry: false, recTries: 0, hostNet: 0, lastRx: 0, hbInt: null, waageTs: 0 };
 
 /* v2.22: normalize the question type the SAME way the host does – the
    input field used to appear only for the exact word "input". This
@@ -10260,187 +10863,86 @@ function joinNow() {
   connectClient();
 }
 
-/* ---- connection with timeout and auto-reconnect ---- */
+/* ---- connection (v3.0: net.js does the transport) ----------------
+   The phone asks net.js to find the room; net.js probes the public
+   brokers in parallel, keeps the first one that carries the room,
+   reconnects and fails over on its own. This side only sends the
+   join after every (re)connect and shows what happens. The old
+   PeerJS logic (broker roulette, TURN relay route, iOS-26 special
+   case, bounded reconnect rounds) is gone – the transport now heals
+   itself, and a reconnected phone re-joins its own player.       */
 function stopRetry() {
   if (C.retryTO) {
     clearTimeout(C.retryTO);
     C.retryTO = null;
   }
 }
-/* ---- connection with timeout, error handling and retries ----
-   One failed attempt used to end in "room not found" or a greyed
-   button. The public broker is flaky under load (a whole class hits
-   it from one school IP) – a fresh retry fixes most cases.
-
-   v2.15 route logic for mobile data (CGNAT/symmetric NAT):
-   route 1 = normal ICE (direct + relay candidates in parallel);
-   if the broker socket opened but the data connection never did,
-   hole punching failed → route 2 recreates the Peer with
-   iceTransportPolicy "relay" so ONLY the TURN relay is used.
-   PeerJS takes the RTC config from the Peer options only (checked
-   against the 1.5.5 source) – per-connection overrides do not
-   exist, hence the fresh Peer.                                        */
-const JOIN_TRIES = 4; /* v2.22: was 3 – the public broker is flaky under a whole class's load */
-function relayPeerOpts() {
-  return Object.assign({}, PEER_OPTS, {
-    config: Object.assign({}, PEER_OPTS.config, { iceTransportPolicy: "relay", iceCandidatePoolSize: 2 }),
-  });
-}
 function connectClient() {
-  if (C.peer) return;
   stopRetry();
-  C.retryCount = 0;
+  C.noRetry = false;
+  C.recTries = 0;
   $("#btnJoin").disabled = true;
-  attemptJoin(1, false);
-}
-
-/* iOS 26 Safari cannot open the signalling WebSocket when the broker
-   speaks HTTP/2 – and the public broker 0.peerjs.com does exactly that
-   (verified via ALPN). Safari freezes the OS version in its user agent,
-   only the Version/26 token reveals it. Third-party iOS browsers
-   (CriOS, FxiOS …) use their own networking stack and are fine.     */
-function isIOS26Safari() {
-  const ua = navigator.userAgent;
-  return /Version\/26\.\d+/.test(ua) && /Mobile\/15E148 Safari\//.test(ua) && !/(CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)/.test(ua);
-}
-const IOS26_HINT =
-  "This iPhone (iOS 26 + Safari) hits a known connection bug. Open this page in Firefox or Chrome on this phone – or switch off Settings › [your name] › iCloud › Private Relay, reload and try again.";
-
-function attemptJoin(n, relayOnly) {
   const st = $("#cjStatus");
-  st.textContent = relayOnly
-    ? T("Direct route failed – trying the relay server (route 2/2) …")
-    : TT("Connecting to room %1 …", C.room) + (n > 1 ? TT(" (try %1/%2)", n, JOIN_TRIES) : "");
-  const P = window.Peer;
-  if (!P) {
-    st.textContent = T("Connection service unavailable (offline?).");
-    $("#btnJoin").disabled = false;
-    return;
-  }
-  let settled = false,
-    opened = false,
-    conn = null;
-  let brokerTO = 0,
-    connTO = 0;
-  const peer = new P(relayOnly ? relayPeerOpts() : PEER_OPTS);
-  C.peer = peer;
-
-  const teardown = () => {
-    clearTimeout(brokerTO);
-    clearTimeout(connTO);
-    try {
-      peer.destroy();
-    } catch (e) {}
-    if (C.peer === peer) C.peer = null;
-  };
-  const fail = (msg, again, delay) => {
-    if (settled || C.finished) return;
-    settled = true;
-    teardown();
-    if (again && n < JOIN_TRIES)
-      setTimeout(
-        () => {
-          if (!C.finished && !C.peer) attemptJoin(n + 1, false);
-        },
-        /* v2.22: random spacing – 25 phones retrying in the same millisecond
-           is exactly what overloads the public broker                  */
-        delay == null ? 800 + Math.floor(Math.random() * 700) : delay,
-      );
-    else {
-      st.textContent = Tsmart(msg); /* v2.22: translated, patterns included */
-      $("#btnJoin").disabled = false;
-    }
-  };
-
-  /* phase 1: the signalling socket to the broker must open */
-  brokerTO = setTimeout(() => {
-    if (settled) return;
-    /* nothing happened at all: on iOS 26 Safari that is the known
-       WebSocket-over-HTTP/2 bug – retrying cannot fix it            */
-    const ios26 = !opened && isIOS26Safari();
-    fail(ios26 ? IOS26_HINT : "Could not reach the room service. Check the code and the connection, then try again.", !ios26);
-  }, 12000);
-
-  peer.on("open", () => {
-    if (settled) return;
-    opened = true;
-    clearTimeout(brokerTO);
-    /* "json" instead of binary packing: Safari on iOS drops or mangles
-       BinaryPack messages (peers/peerjs #587, #599) – every Feliz
-       message is plain JSON anyway. The host side adapts to this
-       automatically, host.js needs no change.                        */
-    conn = peer.connect(C.room, { reliable: true, serialization: "json" });
-
-    /* phase 2: the data connection itself (ICE). The broker being OK
-       while this times out = hole punching failed → relay route.
-       v2.22: 9 s instead of 11 s – a blocked direct route fails fast,
-       and the kids wait less for the relay.                            */
-    connTO = setTimeout(() => {
-      if (settled) return;
-      if (!relayOnly) {
-        settled = true;
-        teardown();
-        attemptJoin(n, true);
-      } else {
-        fail(
-          "Still no connection. If you are on mobile data, this network blocks the relay route – try Wi-Fi, or ask the host to set up the school's own relay server (README-CONNECT-FIX.md).",
-          true,
-        );
+  st.textContent = TT("Connecting to room %1 …", C.room);
+  /* v3.0: ONE stable player id for the whole session – it travels in
+     the transport envelope AND with the join, so the host revives the
+     returning kid's own player even after a rename                       */
+  C.pid = myPid(C.my.name);
+  NET.startPlayer(C.room, C.pid, {
+    onOnline: () => {
+      /* (re)connected to a broker that carries the room – identify */
+      const name = (C.me && C.me.name) || C.my.name;
+      const animal = (C.me && C.me.animal) || C.my.animal;
+      NET.playerSend({ t: "join", id: C.pid, name, animal, color: C.my.color });
+      const w = $("#cwStatus");
+      if (w) w.textContent = T("Joining …");
+    },
+    onMessage: (m) => onServer(m),
+    onStatus: (s, info) => {
+      if (C.finished) return;
+      if (s === "probing" || s === "offline") {
+        if (C.me) {
+          /* we were in the game – show the reconnecting screen */
+          showC("c-wait");
+          $("#cwStatus").textContent = T("Connection lost – reconnecting …");
+        }
+      } else if (s === "notfound") {
+        stopHB();
+        NET.stopPlayer();
+        $("#btnJoin").disabled = false;
+        if (C.me) {
+          showC("c-join");
+          $("#cjRoomInput").value = C.room;
+          st.textContent = T("The room is gone – the host window is probably closed. Press Join once it is open again.");
+        } else {
+          st.textContent =
+            info && info.reached
+              ? Tsmart("Room not found – is the host window still open?")
+              : Tsmart("Could not reach the room service. Check the code and the connection, then try again.");
+        }
       }
-    }, 9000);
-
-    conn.on("open", () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(connTO);
-      C.conn = conn;
-      feedRx();
-      startHB();
-      conn.send({ t: "join", id: myPid(C.my.name), name: C.my.name, animal: C.my.animal, color: C.my.color });
-      st.textContent = T("Joining …");
-    });
-    conn.on("data", (d) => onServer(d));
-    conn.on("error", () => {
-      if (C.conn === conn) lostConnection(); /* mid-session */
-      else fail(T("Connection error – retrying …"), true);
-    });
-    conn.on("close", () => {
-      if (C.conn === conn) lostConnection(); /* only a real loss, not a failed attempt */
-    });
-  });
-
-  /* the signalling socket died before the peer ever opened – PeerJS
-     has NO auto-reconnect (verified against the 1.5.5 source), and on
-     iOS 26 Safari the WebSocket handshake itself fails against
-     HTTP/2 brokers. One drop before "open" is enough to know.     */
-  peer.on("disconnected", () => {
-    if (opened || settled) return;
-    const ios26 = isIOS26Safari();
-    fail(ios26 ? IOS26_HINT : "The room service dropped the connection – retrying …", !ios26);
-  });
-
-  peer.on("error", (e) => {
-    const type = e && e.type;
-    if (type === "peer-unavailable")
-      /* often wrong – the broker loses rooms under load: retry first.
-         v2.22: 2 s spacing – the host usually re-registers its room
-         within seconds; the retry lands after exactly that window    */
-      fail("Room not found – is the host window still open?", true, 2000);
-    else if (["network", "socket-error", "socket-disconnected", "server-error", "server-disconnected", "ssl-unavailable"].includes(type)) {
-      /* "network" is what PeerJS fires when the broker WebSocket dies –
-         on iOS 26 Safari that is the HTTP/2 bug: retrying cannot help */
-      const ios26 = !opened && isIOS26Safari();
-      fail(ios26 ? IOS26_HINT : TT("Connection error (%1) – retrying …", type), !ios26);
-    } else fail(TT("Connection error (%1).", type), false);
+    },
+    onRoomDead: () => {
+      /* a broker reported the host's last will. That only means THIS
+         broker lost the host – the host is connected to several brokers
+         at once. Re-probe: if the room still exists somewhere, we are
+         back in the game within seconds; only if every broker says the
+         room is gone does the probe report "notfound".            */
+      if (C.finished) return;
+      if (NET.playerStatus() === "probing") return;
+      C.lastRx = 0;
+      showC("c-wait");
+      $("#cwStatus").textContent = T("Connection lost – reconnecting …");
+      NET.playerReprobe();
+    },
   });
 }
 
-/* ---- keepalive & link watchdog ---------------------------------
-   A tiny ping every 5 s refreshes the NAT mapping (cellular CGNAT and
-   NAT64 carriers drop idle UDP flows after 30–120 s – the classic
-   "it worked and then everyone dropped" pattern). v2.15 hosts answer
-   with "pong" (net flag 2 in the welcome message); the watchdog then
-   also detects silent links. Older hosts ignore the pings safely.  */
+/* ---- keepalive & link watchdog ----------------------------------
+   A tiny ping every 5 s – the host answers with "pong" (net flag ≥ 2
+   in the welcome). If nothing arrives for 22 s while connected, the
+   host has vanished (or the network ate our link): force a fresh
+   broker probe – net.js re-joins automatically once it is back.    */
 const HB_MS = 5000,
   HB_SILENT_MS = 22000;
 function feedRx() {
@@ -10450,9 +10952,9 @@ function startHB() {
   stopHB();
   C.hbInt = setInterval(() => {
     if (C.finished) return;
-    if (C.conn && C.conn.open) {
+    if (NET.playerOnline()) {
       try {
-        C.conn.send({ t: "ping" });
+        NET.playerSend({ t: "ping" });
       } catch (e) {}
     }
     if (C.hostNet >= 2 && C.lastRx && performance.now() - C.lastRx > HB_SILENT_MS) lostConnection();
@@ -10468,11 +10970,10 @@ function stopHB() {
 /* a live connection broke mid-game → wait screen + auto reconnect */
 function lostConnection() {
   if (C.finished) return;
-  C.conn = null;
   C.lastRx = 0; /* stop the watchdog from re-firing while offline */
   showC("c-wait");
   $("#cwStatus").textContent = T("Connection lost – reconnecting …");
-  scheduleReconnect();
+  NET.playerReprobe();
 }
 
 /* returning to the foreground: the OS froze the tab in the background
@@ -10480,12 +10981,12 @@ function lostConnection() {
    time, reconnect immediately instead of showing a dead screen.     */
 function onResume() {
   if (C.finished) return;
-  if (C.conn && C.conn.open) {
+  if (NET.playerOnline()) {
     feedRx();
     return;
   }
-  if (C.peer && !C.peer.destroyed && !C.peer.disconnected) return; /* still connecting */
-  if (!C.retryTO && !C.noRetry) scheduleReconnect(0);
+  if (NET.playerStatus() === "probing") return; /* already on it */
+  NET.playerReprobe();
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") onResume();
@@ -10493,90 +10994,6 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) onResume();
 });
-
-/* automatic reconnection with the same identity (the host revives the
-   player – including their score). Stops after REC_TRIES rounds and
-   hands the Join button back instead of spinning forever.
-   v2.15: reconnect rounds ALTERNATE direct/relay, so a player on
-   cellular data whose direct route never comes back still rejoins
-   via TURN; scheduleReconnect(0) reconnects immediately (used when
-   the tab returns from the background).                              */
-const REC_TRIES = 8;
-function scheduleReconnect(delay) {
-  if (C.finished || C.noRetry || C.retryTO) return;
-  if (document.hidden && C.recTries > 2) C.recTries = 0; /* don't burn attempts while the tab is frozen */
-  C.recTries = (C.recTries || 0) + 1;
-  if (C.recTries > REC_TRIES) {
-    C.recTries = 0;
-    C.conn = null;
-    stopHB();
-    try {
-      if (C.peer) C.peer.destroy();
-    } catch (_) {}
-    C.peer = null;
-    $("#btnJoin").disabled = false;
-    $("#cjStatus").textContent = T("The room is gone – the host window is probably closed. Press Join once it is open again.");
-    showC("c-join");
-    return;
-  }
-  C.retryTO = setTimeout(() => {
-    C.retryTO = null;
-    if (C.finished || C.noRetry) return;
-    if (C.peer) {
-      try {
-        C.peer.destroy();
-      } catch (_) {}
-    }
-    C.peer = null;
-    C.conn = null;
-    const P = window.Peer;
-    if (!P) return;
-    let opened = false,
-      giveUp = 0;
-    /* alternate the route: even rounds direct, odd rounds relay-only.
-       The room may still be re-registering on the host side – but if
-       the socket never opens within 10 s, try a fresh round.          */
-    C.recRelay = !C.recRelay;
-    $("#cwStatus").textContent = T("Connection lost – reconnecting …") + (C.recRelay ? T(" (relay route)") : "");
-    giveUp = setTimeout(() => {
-      if (opened) return;
-      try {
-        C.peer && C.peer.destroy();
-      } catch (_) {}
-      C.peer = null;
-      scheduleReconnect();
-    }, 10000);
-    C.peer = new P(C.recRelay ? relayPeerOpts() : PEER_OPTS);
-    C.peer.on("open", () => {
-      opened = true;
-      clearTimeout(giveUp);
-      const conn = C.peer.connect(C.room, { reliable: true, serialization: "json" });
-      C.conn = conn;
-      conn.on("open", () => {
-        feedRx();
-        startHB();
-        /* use the name the server assigned – it may differ from the chosen one */
-        conn.send({ t: "join", id: myPid(C.my.name), name: (C.me && C.me.name) || C.my.name, animal: (C.me && C.me.animal) || C.my.animal, color: C.my.color });
-      });
-      conn.on("data", (d) => onServer(d));
-      conn.on("close", () => {
-        if (C.finished) return;
-        showC("c-wait");
-        $("#cwStatus").textContent = T("Connection lost – reconnecting …");
-        scheduleReconnect();
-      });
-    });
-    C.peer.on("error", () => {
-      if (opened) return; /* mid-session losses arrive via conn "close" */
-      clearTimeout(giveUp);
-      try {
-        C.peer && C.peer.destroy();
-      } catch (_) {}
-      C.peer = null;
-      scheduleReconnect();
-    });
-  }, delay == null ? 4000 : delay);
-}
 
 /* touch-friendly drag & drop sortable list for ordering questions */
 function makeSortable(list, onChange) {
@@ -10665,7 +11082,7 @@ function onServer(m) {
          the question list. Covers every join/rejoin race; older hosts
          simply ignore the message.                                    */
       try {
-        C.conn.send({ t: "ready" });
+        NET.playerSend({ t: "ready" });
       } catch (e) {}
       break;
     }
@@ -10733,7 +11150,7 @@ function onServer(m) {
             inp.disabled = true;
             okBtn.disabled = true;
             foot.textContent = T("Answer sent – waiting for the others …");
-            C.conn.send({ t: "answer", i: C.qi, text: val, ms: performance.now() - C.qT0 });
+            NET.playerSend({ t: "answer", i: C.qi, text: val, ms: performance.now() - C.qT0 });
           };
           okBtn.addEventListener("click", send);
           inp.addEventListener("keydown", (e) => {
@@ -10769,7 +11186,7 @@ function onServer(m) {
             okBtn.disabled = true;
             const order = [...btns.children].map((x) => +x.dataset.idx);
             foot.textContent = T("Order sent – waiting for the others …");
-            C.conn.send({ t: "answer", i: C.qi, order, ms: performance.now() - C.qT0 });
+            NET.playerSend({ t: "answer", i: C.qi, order, ms: performance.now() - C.qT0 });
           });
           foot.appendChild(okBtn);
           makeSortable(btns);
@@ -10792,7 +11209,7 @@ function onServer(m) {
               b.classList.remove("lock");
               b.classList.add("sel");
               $("#cqFoot").textContent = T("Answer sent – waiting for the others …");
-              C.conn.send({ t: "answer", i: C.qi, c: i, ms: performance.now() - C.qT0 });
+              NET.playerSend({ t: "answer", i: C.qi, c: i, ms: performance.now() - C.qT0 });
             });
             btns.appendChild(b);
           });
@@ -10822,7 +11239,7 @@ function onServer(m) {
               inp.disabled = true;
               okBtn.disabled = true;
               foot.textContent = T("Answer sent – waiting for the others …");
-              C.conn.send({ t: "answer", i: C.qi, text: val, ms: performance.now() - C.qT0 });
+              NET.playerSend({ t: "answer", i: C.qi, text: val, ms: performance.now() - C.qT0 });
             };
             okBtn.addEventListener("click", send);
             inp.addEventListener("keydown", (e) => {
@@ -10854,6 +11271,7 @@ function onServer(m) {
       break;
     }
     case "feedback": {
+      if (typeof m.i === "number") C.fbQi = m.i;
       const icon = $("#fbIcon");
       icon.className = "fbi " + (m.ok ? "ok" : "no");
       icon.querySelector("use").setAttribute("href", m.ok ? "#i-check" : "#i-x");
@@ -10874,6 +11292,7 @@ function onServer(m) {
       C.finished = true;
       stopRetry();
       stopHB();
+      NET.stopPlayer(); /* round over – free the connection at once */
       C.waage = null;
       $("#endRank").textContent = m.you ? TT("Place %1", m.you.rank) : T("Round over");
       if (m.you) {
@@ -10900,9 +11319,24 @@ function onServer(m) {
       SFX.fanfare();
       break;
     }
-    case "pong":
-      /* heartbeat answer – feedRx() already refreshed the watchdog */
+    case "pong": {
+      /* v3.0 state sync: the pong carries the host's phase and current
+         question number. If we have NOT seen what the host is showing
+         (a broker hiccup swallowed a push), we ask for it – a frozen
+         phone becomes a 5-second delay instead.                     */
+      if (!C.me || C.finished) break;
+      const st = String(m.st || "");
+      if ((st === "active" || st === "info") && typeof m.qi === "number" && m.qi !== C.qi) {
+        NET.playerSend({ t: "ready" }); /* missed the running question */
+      } else if (st === "waage" && !C.waage) {
+        NET.playerSend({ t: "ready" }); /* missed the balance question list */
+      } else if ((st === "result" || st === "score") && typeof m.qi === "number" && (m.qi > C.qi || C.fbQi < m.qi)) {
+        NET.playerSend({ t: "ready" }); /* missed the feedback for this question */
+      } else if (st === "podium" && !C.finished) {
+        NET.playerSend({ t: "ready" }); /* missed the final result */
+      }
       break;
+    }
     case "waageStart": {
       /* v2.20/2.21: balance mode on the devices – until now this message
          had no handler and the phones stayed empty. Also re-pushed by
@@ -10930,7 +11364,7 @@ function onServer(m) {
       else SFX.wrong();
       setTimeout(
         () => {
-          if (!C.waage || C.finished || !C.conn) return;
+          if (!C.waage || C.finished || !NET.playerOnline()) return;
           C.wIdx = (C.wIdx + 1) % C.waage.length;
           showWaageQuestion();
         },
@@ -10942,11 +11376,7 @@ function onServer(m) {
       C.noRetry = true; /* this round can't be joined – stop retrying */
       stopRetry();
       stopHB();
-      C.conn = null;
-      try {
-        if (C.peer) C.peer.destroy();
-      } catch (_) {}
-      C.peer = null;
+      NET.stopPlayer();
       $("#btnJoin").disabled = false; /* let them try again next round */
       $("#cjStatus").textContent = T("This round is already running – wait for the next one, then press Join again.");
       break;
@@ -10991,7 +11421,7 @@ function showWaageQuestion() {
       SFX.intro();
       setTimeout(
         () => {
-          if (!C.waage || C.finished || !C.conn) return;
+          if (!C.waage || C.finished || !NET.playerOnline()) return;
           if (C.waage[C.wIdx] !== m) return; /* already advanced */
           C.wIdx = (C.wIdx + 1) % C.waage.length;
           showWaageQuestion();
@@ -11007,7 +11437,7 @@ function showWaageQuestion() {
       payload.t = "waageAnswer";
       payload.qi = m.ri;
       payload.ms = performance.now() - C.qT0;
-      C.conn.send(payload);
+      NET.playerSend(payload);
       foot.textContent = T("Sent – waiting for the result …");
     };
     if (mtype === "input" || !mans.length) {
@@ -11150,11 +11580,7 @@ ensureColorDots();
 $("#endBtn").addEventListener("click", () => {
   stopRetry();
   stopHB();
-  try {
-    if (C.peer) C.peer.destroy();
-  } catch (_) {}
-  C.peer = null;
-  C.conn = null;
+  NET.stopPlayer();
   C.finished = false;
   C.noRetry = false;
   C.me = null;
@@ -11162,6 +11588,8 @@ $("#endBtn").addEventListener("click", () => {
   C.lastRx = 0;
   C.waage = null;
   C.recTries = 0;
+  C.qi = -1;
+  C.fbQi = -1;
   $("#btnJoin").disabled = false;
   $("#cjStatus").textContent = "";
   renderIdentity();
@@ -11169,10 +11597,10 @@ $("#endBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/client.js?v=223 -->
+<!-- END js/client.js?v=300 -->
 
     
-<!-- BEGIN js/main.js?v=223 -->
+<!-- BEGIN js/main.js?v=300 -->
 <script  defer>
 "use strict";
 /* CDN fallback – school filters sometimes block jsdelivr */
@@ -11368,13 +11796,12 @@ window.addEventListener("keydown", (e) => {
 })();
 
 </script>
-<!-- END js/main.js?v=223 -->
+<!-- END js/main.js?v=300 -->
 
     <script>
-      /* v2.22: the service worker ends the "some devices still run old
-         files" problem for good: index.html always comes from the network
-         when online, versioned assets (?v=...) are cached once, everything
-         else is refreshed in the background. See sw.js.               */
+      /* v3.0 note: the service worker is what pushes the big transport
+         change of v3.0 (new file js/net.js, PeerJS removed) onto every
+         phone that still has v2.x cached – see sw.js.                  */
       if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
         window.addEventListener("load", function () {
           navigator.serviceWorker.register("sw.js").catch(function () {});
