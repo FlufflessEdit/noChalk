@@ -21,6 +21,8 @@ Works best with the Chrome Webbrowser!
 -----------------------------------------------------------------------------------------
 Patch-Notes
 
+feliz 0.5.2 further trying to fix the login issues for some users
+
 pse 0.35 tweaked navigation. added solvation examples. tweaked polar bonds visualization.
 
 feliz 0.5 (2.23) fixed some bugs, added german language
