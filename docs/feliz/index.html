@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
       rel="stylesheet" />
     
-<!-- BEGIN css/style.css?v=300 -->
+<!-- BEGIN css/style.css?v=052 -->
 <style>
 * {
   margin: 0;
@@ -3804,7 +3804,7 @@ html {
 }
 
 </style>
-<!-- END css/style.css?v=300 -->
+<!-- END css/style.css?v=052 -->
 
   </head>
   <body>
@@ -4293,15 +4293,15 @@ html {
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 
-    <!-- v3.0: PeerJS is gone – the room connection now lives in js/net.js
+    <!-- 0.5.1: PeerJS is gone – the room connection now lives in js/net.js
          (MQTT over free public brokers: no library, no account, no key) -->
     
-<!-- BEGIN js/core.js?v=300 -->
+<!-- BEGIN js/core.js?v=052 -->
 <script  defer>
 "use strict";
-/* v3.0 – NEW ROOM CONNECTION: the whole PeerJS/WebRTC/TURN configuration
+/* 0.5.1 – NEW ROOM CONNECTION: the whole PeerJS/WebRTC/TURN configuration
    (ICE servers, OpenRelay credentials, self-host recipes) was removed
-   from this file – v3.0 connects over MQTT through free public brokers,
+   from this file – 0.5.1 connects over MQTT through free public brokers,
    see js/net.js. core.js itself is unchanged apart from that cleanup. */
 /* v2.23 – EDITOR + LIBRARY JOIN THE PACKAGE: create.js and library.js
    are now shipped as package files (your own copies can stay, they are
@@ -4334,7 +4334,7 @@ html {
    roots into "√x", so typed answers still match formatted accepted
    answers.
    v2.18/v2.19 (version sync; tilt switch in waage.js) unchanged here. */
-console.info("[Feliz] core.js v3.0 · rich text + math rendering · language switch EN/DE · editor+library i18n · PeerJS config removed (see net.js)");
+console.info("[Feliz] core.js 0.5.2 · rich text + math rendering · language switch EN/DE · editor+library i18n · PeerJS config removed (see net.js)");
 
 /* =============== helpers =============== */
 const $ = (s) => document.querySelector(s);
@@ -5395,10 +5395,10 @@ const FX = (() => {
     },
   };
 })();
-/* =============== v3.0: network configuration moved =============== */
+/* =============== 0.5.1: network configuration moved =============== */
 /* The PeerJS/WebRTC block that used to live here (ICE servers, STUN,
    TURN credentials from the OpenRelay shared secret, the self-host
-   recipes) is gone – v3.0 does not use WebRTC at all any more. The
+   recipes) is gone – 0.5.1 does not use WebRTC at all any more. The
    whole connection now runs over MQTT via public brokers; every
    setting (broker list, keepalive, beacon interval) lives at the top
    of js/net.js and needs no keys, no accounts and no maintenance.  */
@@ -5871,14 +5871,35 @@ function avEl(p) {
 }
 
 </script>
-<!-- END js/core.js?v=300 -->
+<!-- END js/core.js?v=052 -->
 
     
-<!-- BEGIN js/net.js?v=300 -->
+<!-- BEGIN js/net.js?v=052 -->
 <script  defer>
 "use strict";
-/* Feliz v3.0 – net.js · the new room connection
+/* Feliz 0.5.2 – net.js · the new room connection
    ============================================================
+   0.5.2 – LOGIN-STORM FIX: onReady used to fire on EVERY SUBACK, and
+   both the host and the player subscribe inside their onReady. Every
+   "ready" therefore sent another SUBSCRIBE, every SUBSCRIBE earned a
+   SUBACK, every SUBACK fired onReady again … an endless loop at
+   network speed. On the host that loop ran from the very first
+   broker connection (a constant SUBSCRIBE/beacon flood); on a phone
+   it started after every dropped link (reconnectBroker) – and every
+   loop cycle sent a new "join": the names on the board blinked
+   dozens of times per second, phones were flooded with welcomes and
+   questions, and the public brokers threw the flooders off.
+   The fix, in order of depth:
+   • onReady fires EXACTLY ONCE per link lifecycle (plus a 4 s safety
+     timer in case a broker never SUBACKs at all)
+   • subscribe() only goes on the wire when a topic is really new or
+     its qos rises – a redundant SUBSCRIBE buys nothing
+   • a fresh probe invalidates a pending reconnect attempt, so probe
+     and reconnectBroker can never install two main links
+   The phone (client.js) and the board (host.js) add their own safety
+   nets on top: join rate limit, duplicate-welcome suppression and a
+   lobby render throttle – see there.
+
    WHY A NEW SYSTEM (v2.x used PeerJS/WebRTC):
    WebRTC needs a direct UDP path between the host and every phone.
    School firewalls block UDP, mobile carriers sit behind CGNAT
@@ -6097,6 +6118,8 @@ const NET = (() => {
       this.timeoutT = null;
       this.inflight = new Map(); /* pktId → qos1 publish awaiting PUBACK */
       this.intentional = false;
+      this.readyFired = false; /* 0.5.2: onReady fires exactly once per link */
+      this.readySafetyT = null;
     }
     connect() {
       if (this.state !== "idle") return;
@@ -6177,11 +6200,20 @@ const NET = (() => {
             }
           });
         }, 1000);
-        if (this.subs.length) this._flushSubs();
-        else this.onReady(this);
+        if (this.subs.length) {
+          this._flushSubs();
+          /* 0.5.2: if the broker never answers the SUBSCRIBE, become
+             ready anyway after 4 s – onReady still fires exactly once */
+          this.readySafetyT = setTimeout(() => this._fireReady(), 4000);
+        } else {
+          this._fireReady();
+        }
       } else if (p.type === 9) {
-        /* SUBACK */
-        this.onReady(this);
+        /* SUBACK – 0.5.2: "ready" is announced ONCE per link. The old
+           code fired onReady for every SUBACK; since onReady itself
+           subscribes, that was a feedback loop at network speed (the
+           login storm of 0.5.1).                                          */
+        this._fireReady();
       } else if (p.type === 4) {
         /* PUBACK – our qos1 publish arrived at the broker */
         const pid = (p.body[0] << 8) | p.body[1];
@@ -6196,13 +6228,35 @@ const NET = (() => {
       }
       /* PINGRESP (13): nothing to do – the socket is alive */
     }
+    _fireReady() {
+      /* 0.5.2: the ONE place that announces readiness – idempotent,
+         so any number of SUBACKs (or the safety timer) cannot turn
+         into another login storm                             */
+      if (this.readyFired || this.state === "down") return;
+      this.readyFired = true;
+      clearTimeout(this.readySafetyT);
+      this.readySafetyT = null;
+      this.onReady(this);
+    }
     subscribe(list) {
+      /* 0.5.2: only go on the wire when a topic is really new or its
+         qos rises. A redundant SUBSCRIBE bought a SUBACK, and the old
+         code treated every SUBACK as "ready" – see _onPacket.       */
+      let changed = false;
       list.forEach((s) => {
+        const q = s.qos & 3;
         const hit = this.subs.find((x) => x.topic === s.topic);
-        if (hit) hit.qos = Math.max(hit.qos, s.qos);
-        else this.subs.push(s);
+        if (hit) {
+          if (q > (hit.qos & 3)) {
+            hit.qos = q;
+            changed = true;
+          }
+        } else {
+          this.subs.push({ topic: s.topic, qos: q });
+          changed = true;
+        }
       });
-      if (this.state === "ready") this._flushSubs();
+      if (changed && this.state === "ready") this._flushSubs();
     }
     _flushSubs() {
       if (!this.subs.length) return;
@@ -6232,6 +6286,7 @@ const NET = (() => {
       if (this.state === "down") return;
       this.state = "down";
       clearTimeout(this.timeoutT);
+      clearTimeout(this.readySafetyT);
       clearInterval(this.pingT);
       clearInterval(this.retryT);
       this.inflight.clear();
@@ -6420,6 +6475,10 @@ const NET = (() => {
           connecting), then "notfound"                              */
   function probe() {
     if (!P.running) return;
+    /* 0.5.2: a fresh probe invalidates a pending reconnect attempt –
+       otherwise probe and reconnectBroker could both install a main
+       link and every host message would arrive twice on the phone */
+    P.gen++;
     pSet("probing");
     killProbes();
     const gen = ++P.probeGen;
@@ -6591,6 +6650,12 @@ const NET = (() => {
             lk.disconnect();
             return;
           }
+          if (P.main && P.main !== lk) {
+            /* 0.5.2: a concurrent probe won the race – this link is
+               surplus and must not become a second main link        */
+            lk.disconnect();
+            return;
+          }
           P.main = lk;
           P.mainIdx = i;
           wireMain(lk, i);
@@ -6678,10 +6743,10 @@ const NET = (() => {
 if (typeof module !== "undefined" && module.exports) module.exports = NET;
 
 </script>
-<!-- END js/net.js?v=300 -->
+<!-- END js/net.js?v=052 -->
 
     
-<!-- BEGIN js/audio.js?v=300 -->
+<!-- BEGIN js/audio.js?v=052 -->
 <script  defer>
 "use strict";
 
@@ -6795,10 +6860,10 @@ const SFX = (() => {
 ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, () => AudioCore.ensure(), { once: true, capture: true }));
 
 </script>
-<!-- END js/audio.js?v=300 -->
+<!-- END js/audio.js?v=052 -->
 
     
-<!-- BEGIN js/qr.js?v=300 -->
+<!-- BEGIN js/qr.js?v=052 -->
 <script  defer>
 "use strict";
 
@@ -7049,10 +7114,10 @@ const QR = (() => {
 })();
 
 </script>
-<!-- END js/qr.js?v=300 -->
+<!-- END js/qr.js?v=052 -->
 
     
-<!-- BEGIN js/import.js?v=300 -->
+<!-- BEGIN js/import.js?v=052 -->
 <script  defer>
 "use strict";
 
@@ -7930,13 +7995,13 @@ async function handleFile(file) {
 }
 
 </script>
-<!-- END js/import.js?v=300 -->
+<!-- END js/import.js?v=052 -->
 
     
-<!-- BEGIN js/host.js?v=300 -->
+<!-- BEGIN js/host.js?v=052 -->
 <script  defer>
 "use strict";
-/* v3.0 – NEW ROOM CONNECTION (js/net.js, MQTT over public brokers):
+/* 0.5.1 – NEW ROOM CONNECTION (js/net.js, MQTT over public brokers):
    The old PeerJS/WebRTC transport needed a direct UDP path from the
    host to every single phone – exactly what school firewalls, WLAN
    guest networks and carrier CGNAT (DS-Lite) refuse. Now every device
@@ -8021,11 +8086,11 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
   };
   console.warn("[Feliz] core.js older than host.js – formatting inactive, hard-refresh (Ctrl+F5)");
 }
-console.info("[Feliz] host.js v3.0 · new MQTT room connection (net.js), game logic unchanged");
+console.info("[Feliz] host.js 0.5.2 · MQTT room connection (net.js) · login-storm fix: quiet rejoins, lobby render throttle");
 /* v2.17: visible version badge so "old code still served" is provable */
 if (document.body) {
   const badge = document.createElement("div");
-  badge.textContent = "Feliz v3.0";
+  badge.textContent = "Feliz 0.5.2";
   badge.title = "Zeigt die tatsächlich laufende Version. Fehlt dieses Eckchen nach einem Neuladen, dient der Browser noch eine alte Datei aus dem Cache: hart nachladen (Strg+F5).";
   badge.style.cssText =
     "position:fixed;left:8px;bottom:8px;z-index:99999;opacity:.45;font:11px/1.5 monospace;pointer-events:none";
@@ -8218,7 +8283,7 @@ function makeCode() {
   return s;
 }
 function conns() {
-  /* v3.0: virtual connections – one per live player. .send() routes
+  /* 0.5.1: virtual connections – one per live player. .send() routes
      through net.js to the broker that phone actually uses, .playerRef
      keeps the rest of the game code (results, podium, waage) as-is.  */
   return G.players
@@ -8281,7 +8346,7 @@ function drawQR(text) {
     toast(T("The QR code could not be generated – copy the link instead."), "err");
   }
 }
-/* =============== v3.0 room connection (net.js, MQTT) =============== */
+/* =============== 0.5.1 room connection (net.js, MQTT) =============== */
 /* The host is connected to every public broker AT THE SAME TIME and
    publishes a retained "beacon" (fz3/<room>/s) on each of them:
    • phones probe all brokers in parallel and keep the first one that
@@ -8329,7 +8394,7 @@ setInterval(() => {
       changed = true;
     }
   });
-  /* v3.0: in the lobby, players who are gone for good (closed the
+  /* 0.5.1: in the lobby, players who are gone for good (closed the
      tab, walked away) also disappear from the grid after a minute –
      with WebRTC that was the conn "close" event, now the silence of
      their heartbeat does the same job                                  */
@@ -8370,7 +8435,7 @@ document.addEventListener("visibilitychange", () => {
 });
 keepAwake();
 
-/* v3.0: every message from a phone arrives here – the player id comes
+/* 0.5.1: every message from a phone arrives here – the player id comes
    from the transport envelope (net.js), the messages themselves are
    the same as in v2.x. Unknown senders may only "join" – everything
    else needs a joined player, exactly like the old connection
@@ -8400,7 +8465,7 @@ function routePlayerMsg(pid, m) {
       return;
     }
     if (m.t === "ready") {
-      /* v2.22: the phone confirms it processed the welcome – and v3.0
+      /* v2.22: the phone confirms it processed the welcome – and 0.5.1
          uses the same message to CATCH UP: whatever phase is running,
          the current screen is (re)sent, so a lost push, a dropped
          broker link during the push or a mid-round rejoin all heal
@@ -8489,7 +8554,7 @@ function onJoin(pid, m) {
   /* v2.20 kept: the persistent player id ("Guthaben") is matched FIRST –
      the returning kid always lands back in THEIR OWN player: score,
      streak and progress survive reloads, connection drops AND name
-     collisions. v3.0: the id arrives in the transport envelope and in
+     collisions. 0.5.1: the id arrives in the transport envelope and in
      the message (same value) – the envelope pid is the primary one.  */
   const myId = /^[A-Za-z0-9-]{4,24}$/.test(pid)
     ? pid
@@ -8502,6 +8567,15 @@ function onJoin(pid, m) {
     p = want ? G.players.find((x) => !x.bot && x.name === want) : null;
     if (p && myId) p.pid = myId; /* adopt the id for the next reconnect */
   }
+  /* 0.5.2 – quiet rejoin: a join from a phone that is ALREADY alive
+     and identified again less than 2 s ago is a transport echo, not
+     a kid. The welcome and the current screen still go out (the
+     phone may genuinely have reconnected), but the lobby grid and
+     the join sound no longer re-fire for it – the blinking names on
+     the board during the 0.5.1 storm were exactly these echoes.  */
+  const tNow = performance.now();
+  const wasAlive = !!(p && p.alive);
+  const quiet = wasAlive && p.lastJoinAt && tNow - p.lastJoinAt < 2000;
   if (p) {
     p.alive = true;
     p.answered = null;
@@ -8538,9 +8612,12 @@ function onJoin(pid, m) {
     };
     G.players.push(p);
   }
-  p.lastSeen = performance.now();
-  renderLobby();
-  SFX.join();
+  p.lastJoinAt = tNow;
+  p.lastSeen = tNow;
+  if (!quiet) {
+    renderLobby();
+    if (!wasAlive) SFX.join(); /* sound only for genuinely new or returning kids */
+  }
   NET.hostSend(pid, { t: "welcome", name: p.name, animal: p.animal, color: p.color, total: G.quiz ? G.quiz.questions.length : 0, net: 3 });
   /* late joiner in the middle of a running question: push it directly */
   if (G.started && G.state === "active" && G.q) {
@@ -8564,7 +8641,21 @@ function onJoin(pid, m) {
     NET.hostSend(pid, { t: "waageStart", questions: waageQuestionList() });
   }
 }
+let lobbyPaintT = null;
 function renderLobby() {
+  /* 0.5.2: a burst of joins (a whole class scans the QR at once, or
+     a phone re-identifies) used to rebuild the entire grid dozens of
+     times per second – the blinking names on the board. The first
+     change paints immediately; everything that follows within 250 ms
+     lands in ONE follow-up paint that reads the current state.   */
+  if (lobbyPaintT) return;
+  lobbyPaintT = setTimeout(() => {
+    lobbyPaintT = null;
+    renderLobbyNow();
+  }, 250);
+  renderLobbyNow();
+}
+function renderLobbyNow() {
   const grid = $("#playerGrid");
   grid.innerHTML = "";
   G.players.forEach((p) => {
@@ -9344,10 +9435,10 @@ $("#podBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/host.js?v=300 -->
+<!-- END js/host.js?v=052 -->
 
     
-<!-- BEGIN js/waage.js?v=300 -->
+<!-- BEGIN js/waage.js?v=052 -->
 <script  defer>
 "use strict";
 
@@ -9922,10 +10013,10 @@ function waageVictory() {
 }
 
 </script>
-<!-- END js/waage.js?v=300 -->
+<!-- END js/waage.js?v=052 -->
 
     
-<!-- BEGIN js/create.js?v=300 -->
+<!-- BEGIN js/create.js?v=052 -->
 <script  defer>
 "use strict";
 
@@ -10266,10 +10357,10 @@ function exportCreateCsv() {
 console.info("[Feliz] create.js v2.23 · editor texts in EN/DE via T()/TT() (core.js) · live language switch");
 
 </script>
-<!-- END js/create.js?v=300 -->
+<!-- END js/create.js?v=052 -->
 
     
-<!-- BEGIN js/library.js?v=300 -->
+<!-- BEGIN js/library.js?v=052 -->
 <script  defer>
 "use strict";
 
@@ -10608,15 +10699,28 @@ function pvQEl(q, idx) {
 console.info("[Feliz] library.js v2.23 · library texts in EN/DE via T()/TT() (core.js) · quiz content never translated");
 
 </script>
-<!-- END js/library.js?v=300 -->
+<!-- END js/library.js?v=052 -->
 
     
-<!-- BEGIN js/client.js?v=300 -->
+<!-- BEGIN js/client.js?v=052 -->
 <script  defer>
 "use strict";
 
 /* =============== client (player device) =============== */
-/* v3.0 – NEW TRANSPORT (js/net.js · MQTT over public brokers):
+/* 0.5.2 – LOGIN-STORM FIX (the loop itself lives in net.js): after
+   any dropped link the phone re-logged in dozens of times per second
+   – the names blinked on the board, welcomes and questions flooded
+   back, brokers threw phones out. net.js now ends that loop at the
+   root; this side adds three safety nets so no future transport
+   hiccup can ever hammer the room again:
+   • a join goes out at most once per 1.2 s (onOnline rate limit)
+   • a duplicate welcome (same kid, < 2.5 s) no longer re-renders and
+     re-beeps the phone and no longer re-triggers the catch-up
+   • the heartbeat is back: startHB() was never called in the 0.5.1
+     port, so pings, the 22-s watchdog and the pong catch-up were all
+     dead. It now runs from the first join; a lost join or a missed
+     push heals itself within seconds (see "pong").               */
+/* 0.5.1 – NEW TRANSPORT (js/net.js · MQTT over public brokers):
    no more PeerJS/WebRTC with its hole punching, TURN relays and the
    flaky public signalling server. The phone opens ONE outbound TLS
    WebSocket to a free public MQTT broker – it automatically picks the
@@ -10697,8 +10801,8 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
     if (n) n.textContent = s == null ? "" : String(s);
   };
 }
-console.info("[Feliz] client.js v3.0 · new MQTT transport (net.js), UI and game flow unchanged");
-const C = { room: "", my: null, me: null, pid: "", qi: -1, fbQi: -1, qT0: 0, answered: false, finished: false, retryTO: null, noRetry: false, recTries: 0, hostNet: 0, lastRx: 0, hbInt: null, waageTs: 0 };
+console.info("[Feliz] client.js 0.5.2 · MQTT transport (net.js) · login-storm fix: join rate limit, duplicate-welcome guard, heartbeat restored");
+const C = { room: "", my: null, me: null, pid: "", qi: -1, fbQi: -1, qT0: 0, answered: false, finished: false, retryTO: null, noRetry: false, recTries: 0, hostNet: 0, lastRx: 0, hbInt: null, waageTs: 0, lastJoinAt: 0, welcomeAt: 0, welcomeName: "", readyAt: 0 };
 
 /* v2.22: normalize the question type the SAME way the host does – the
    input field used to appear only for the exact word "input". This
@@ -10863,7 +10967,7 @@ function joinNow() {
   connectClient();
 }
 
-/* ---- connection (v3.0: net.js does the transport) ----------------
+/* ---- connection (0.5.1: net.js does the transport) ----------------
    The phone asks net.js to find the room; net.js probes the public
    brokers in parallel, keeps the first one that carries the room,
    reconnects and fails over on its own. This side only sends the
@@ -10884,13 +10988,21 @@ function connectClient() {
   $("#btnJoin").disabled = true;
   const st = $("#cjStatus");
   st.textContent = TT("Connecting to room %1 …", C.room);
-  /* v3.0: ONE stable player id for the whole session – it travels in
+  /* 0.5.1: ONE stable player id for the whole session – it travels in
      the transport envelope AND with the join, so the host revives the
      returning kid's own player even after a rename                       */
   C.pid = myPid(C.my.name);
   NET.startPlayer(C.room, C.pid, {
     onOnline: () => {
-      /* (re)connected to a broker that carries the room – identify */
+      /* (re)connected to a broker that carries the room – identify.
+         0.5.2: at most ONE join per 1.2 s. An identical join while the
+         first is still in flight buys nothing (same player id), and a
+         flood of them is exactly what made the board blink. A lost
+         join self-heals through the pong check further below.    */
+      startHB();
+      const t = performance.now();
+      if (t - C.lastJoinAt < 1200) return;
+      C.lastJoinAt = t;
       const name = (C.me && C.me.name) || C.my.name;
       const animal = (C.me && C.me.animal) || C.my.animal;
       NET.playerSend({ t: "join", id: C.pid, name, animal, color: C.my.color });
@@ -11064,26 +11176,40 @@ function onServer(m) {
       stopRetry();
       C.recTries = 0;
       C.hostNet = m.net || 0; /* v2.15 host = 2: answers pings, revives silently */
+      /* 0.5.2: a duplicate welcome (same kid, < 2.5 s) must not
+         re-render and re-beep the phone – during the 0.5.1 storm a
+         phone received dozens of welcomes per second. Status, screen
+         and fields are still updated, so a real reconnect (which
+         takes seconds, not milliseconds) stays seamless.          */
+      const tNow = performance.now();
+      const dup = C.me && m.name === C.welcomeName && tNow - C.welcomeAt < 2500;
+      C.welcomeAt = tNow;
+      C.welcomeName = m.name;
       C.me = m;
       if (COLORS.includes(m.color)) {
         C.my.color = m.color;
         saveIdentity();
       }
-      document.querySelectorAll(".cdot").forEach((d) => d.classList.toggle("sel", d.dataset.color === C.my.color));
-      $("#cwName").textContent = m.name;
-      const ava = $("#cwAva");
-      ava.style.background = m.color || "var(--paper)";
-      setAvatar(ava, m.animal);
-      ava.innerHTML = '<img src="svg/' + m.animal + '.svg" alt="" draggable="false">';
       $("#cwStatus").textContent = T("You're in! Waiting for the host to start …");
       showC("c-wait");
-      SFX.join();
-      /* v2.22: report readiness – a host in balance mode answers with
-         the question list. Covers every join/rejoin race; older hosts
-         simply ignore the message.                                    */
-      try {
-        NET.playerSend({ t: "ready" });
-      } catch (e) {}
+      if (!dup) {
+        document.querySelectorAll(".cdot").forEach((d) => d.classList.toggle("sel", d.dataset.color === C.my.color));
+        $("#cwName").textContent = m.name;
+        const ava = $("#cwAva");
+        ava.style.background = m.color || "var(--paper)";
+        setAvatar(ava, m.animal);
+        ava.innerHTML = '<img src="svg/' + m.animal + '.svg" alt="" draggable="false">';
+        SFX.join();
+      }
+      startHB(); /* 0.5.2: the heartbeat was lost in the 0.5.1 port */
+      /* catch-up: ask for the current screen – but at most every 2.5 s
+         (the pong check below heals whatever still slips through)  */
+      if (tNow - C.readyAt >= 2500) {
+        C.readyAt = tNow;
+        try {
+          NET.playerSend({ t: "ready" });
+        } catch (e) {}
+      }
       break;
     }
     case "start":
@@ -11320,12 +11446,27 @@ function onServer(m) {
       break;
     }
     case "pong": {
-      /* v3.0 state sync: the pong carries the host's phase and current
+      /* 0.5.1 state sync: the pong carries the host's phase and current
          question number. If we have NOT seen what the host is showing
          (a broker hiccup swallowed a push), we ask for it – a frozen
          phone becomes a 5-second delay instead.                     */
-      if (!C.me || C.finished) break;
-      const st = String(m.st || "");
+      if (C.finished) break;
+      const pst = String(m.st || "");
+      if (!C.me) {
+        /* 0.5.2: we are online, the host is in the lobby, but no
+           welcome ever reached us – our join was lost. Ask again
+           (rate-limited). This restores the self-healing the 0.5.1
+           port lost together with the heartbeat.                     */
+        if (pst === "lobby" && NET.playerOnline()) {
+          const tj = performance.now();
+          if (tj - C.lastJoinAt >= 1500) {
+            C.lastJoinAt = tj;
+            NET.playerSend({ t: "join", id: C.pid, name: C.my.name, animal: C.my.animal, color: C.my.color });
+          }
+        }
+        break;
+      }
+      const st = pst;
       if ((st === "active" || st === "info") && typeof m.qi === "number" && m.qi !== C.qi) {
         NET.playerSend({ t: "ready" }); /* missed the running question */
       } else if (st === "waage" && !C.waage) {
@@ -11597,10 +11738,10 @@ $("#endBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/client.js?v=300 -->
+<!-- END js/client.js?v=052 -->
 
     
-<!-- BEGIN js/main.js?v=300 -->
+<!-- BEGIN js/main.js?v=052 -->
 <script  defer>
 "use strict";
 /* CDN fallback – school filters sometimes block jsdelivr */
@@ -11796,11 +11937,11 @@ window.addEventListener("keydown", (e) => {
 })();
 
 </script>
-<!-- END js/main.js?v=300 -->
+<!-- END js/main.js?v=052 -->
 
     <script>
-      /* v3.0 note: the service worker is what pushes the big transport
-         change of v3.0 (new file js/net.js, PeerJS removed) onto every
+      /* 0.5.1 note: the service worker is what pushes the big transport
+         change of 0.5.1 (new file js/net.js, PeerJS removed) onto every
          phone that still has v2.x cached – see sw.js.                  */
       if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
         window.addEventListener("load", function () {
