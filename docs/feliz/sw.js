@@ -1,4 +1,4 @@
-/* Feliz service worker – v3.0
+/* Feliz service worker – 0.5.2
    Why: "vereinzelt können manche nicht beitreten" had one ugly cause that
    no amount of retry logic can fix: a device still running an OLD mix of
    files (browser cache). GitHub Pages serves everything with a 10-minute
@@ -7,10 +7,11 @@
    while the host already ran the new host.js. Mismatched versions are
    exactly the kind of failure that only hits SOME devices.
 
-   v3.0 makes this even more important: the transport changed completely
-   (new file js/net.js, PeerJS removed) – a phone still on v2.x can NEVER
-   join a v3.0 room. The service worker is what moves every device onto
-   the new set on its next visit.
+   0.5.1 made this even more important: the transport changed completely
+   (new file js/net.js, PeerJS removed) – a phone still on the old set can
+   NEVER join a new room. The service worker is what moves every device
+   onto the new set on its next visit. 0.5.2 pushes the login-storm fix
+   the same way.
 
    This worker guarantees, from its first install on:
    • index.html: always fresh from the network when online (offline: the
@@ -26,7 +27,7 @@
    WebSockets (the MQTT broker connections) never pass through a service
    worker – they work exactly as before.                            */
 
-const SW_CACHE = "feliz-v300";
+const SW_CACHE = "feliz-v052";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
