@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
       rel="stylesheet" />
     
-<!-- BEGIN css/style.css?v=052 -->
+<!-- BEGIN css/style.css?v=053 -->
 <style>
 * {
   margin: 0;
@@ -3804,7 +3804,7 @@ html {
 }
 
 </style>
-<!-- END css/style.css?v=052 -->
+<!-- END css/style.css?v=053 -->
 
   </head>
   <body>
@@ -3823,7 +3823,7 @@ html {
       <symbol id="s-tri" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8.5 15h-17z" /></symbol>
       <symbol id="s-dia" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5L21.5 12 12 21.5 2.5 12z" /></symbol>
       <symbol id="s-cir" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" /></symbol>
-      <symbol id="s-sqr" viewBox="0 24 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2.5" /></symbol>
+      <symbol id="s-sqr" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2.5" /></symbol>
 
       <symbol id="i-x" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round">
         <path d="M6 6l12 12M18 6L6 18" />
@@ -3948,7 +3948,7 @@ html {
                   <button class="cycbtn" id="tabAdjPrev" title="Previous adjective">
                     <svg class="ic"><use href="#i-left" /></svg>
                   </button>
-                  <div class="adjval" id="tabAdj"></div>
+                  <div class="adjval" id="tabAdj" role="button" tabindex="0" title="Choose an adjective"></div>
                   <button class="cycbtn" id="tabAdjNext" title="Next adjective">
                     <svg class="ic"><use href="#i-right" /></svg>
                   </button>
@@ -3957,13 +3957,13 @@ html {
                   <button class="cycbtn" id="tabPrev" title="Previous animal">
                     <svg class="ic"><use href="#i-left" /></svg>
                   </button>
-                  <span class="pav" id="tabAva" style="background: var(--paper)"></span>
+                  <span class="pav" id="tabAva" role="button" tabindex="0" title="Choose an animal" style="background: var(--paper)"></span>
                   <button class="cycbtn" id="tabNext" title="Next animal">
                     <svg class="ic"><use href="#i-right" /></svg>
                   </button>
                 </div>
                 <div class="cn" id="tabName"></div>
-                <small>Arrows step through adjectives and animals – the dice rolls colour, adjective and animal.</small>
+                <small>Tap the adjective or the animal – a grid with every choice opens. The dice rolls colour, adjective and animal.</small>
               </div>
               <div class="cbtns">
                 <button class="pill dice" id="tabReroll" title="Roll colour, adjective and animal">
@@ -4184,7 +4184,7 @@ html {
             <button class="cycbtn" id="cjAdjPrev" title="Previous adjective">
               <svg class="ic"><use href="#i-left" /></svg>
             </button>
-            <div class="adjval" id="cjAdj"></div>
+            <div class="adjval" id="cjAdj" role="button" tabindex="0" title="Choose an adjective"></div>
             <button class="cycbtn" id="cjAdjNext" title="Next adjective">
               <svg class="ic"><use href="#i-right" /></svg>
             </button>
@@ -4193,13 +4193,13 @@ html {
             <button class="cycbtn" id="cjPrev" title="Previous animal">
               <svg class="ic"><use href="#i-left" /></svg>
             </button>
-            <span class="pav" id="cjAva" style="background: var(--paper)"></span>
+            <span class="pav" id="cjAva" role="button" tabindex="0" title="Choose an animal" style="background: var(--paper)"></span>
             <button class="cycbtn" id="cjNext" title="Next animal">
               <svg class="ic"><use href="#i-right" /></svg>
             </button>
           </div>
           <div class="cn" id="cjName"></div>
-          <small>Arrows step through adjectives and animals – the dice rolls colour, adjective and animal.</small>
+          <small>Tap the adjective or the animal – a grid with every choice opens. The dice rolls colour, adjective and animal.</small>
         </div>
         <div class="cbtns">
           <button class="pill dice" id="btnReroll" title="Roll colour, adjective and animal">
@@ -4296,10 +4296,23 @@ html {
     <!-- 0.5.1: PeerJS is gone – the room connection now lives in js/net.js
          (MQTT over free public brokers: no library, no account, no key) -->
     
-<!-- BEGIN js/core.js?v=052 -->
+<!-- BEGIN js/core.js?v=053 -->
 <script  defer>
 "use strict";
-/* 0.5.1 – NEW ROOM CONNECTION: the whole PeerJS/WebRTC/TURN configuration
+/* 0.5.3 – GERMAN NAMES + TRUE/FALSE IN GERMAN:
+   • Player names are now built per language: German adjectives and
+     animal names WITH the grammatically correct ending – "witziges
+     Kaninchen", "witziger Fuchs", "witzige Katze" (every animal in
+     ANIMALS_DE carries its gender; unknown animals fall back to
+     neuter, like "das Tier" itself). No more Kahoot-style
+     "witzig Kaninchen".
+   • True/False-style answer pairs show as Wahr/Falsch (and Yes/No as
+     Ja/Nein) wherever the app itself labels them; answer texts that
+     are EXACTLY "True"/"False"/… display German in German mode
+     (dispAnswerText). The quiz data itself is never rewritten.
+   • adjList()/composeName()/displayAdj()/adjToLang() are the new name
+     helpers used by client.js and host.js (randomName included).
+   0.5.1 – NEW ROOM CONNECTION: the whole PeerJS/WebRTC/TURN configuration
    (ICE servers, OpenRelay credentials, self-host recipes) was removed
    from this file – 0.5.1 connects over MQTT through free public brokers,
    see js/net.js. core.js itself is unchanged apart from that cleanup. */
@@ -4334,7 +4347,7 @@ html {
    roots into "√x", so typed answers still match formatted accepted
    answers.
    v2.18/v2.19 (version sync; tilt switch in waage.js) unchanged here. */
-console.info("[Feliz] core.js 0.5.2 · rich text + math rendering · language switch EN/DE · editor+library i18n · PeerJS config removed (see net.js)");
+console.info("[Feliz] core.js 0.5.3 · rich text + math rendering · language switch EN/DE · German player names with correct grammar · True/False in German");
 
 /* =============== helpers =============== */
 const $ = (s) => document.querySelector(s);
@@ -4424,6 +4437,19 @@ const DICT = {
   "Roll colour, adjective and animal": "Farbe, Eigenschaftswort und Tier neu würfeln",
   "Arrows step through adjectives and animals – the dice rolls colour, adjective and animal.":
     "Pfeile blättern durch Eigenschaftswörter und Tiere – der Würfel würfelt Farbe, Eigenschaftswort und Tier neu.",
+  /* --- 0.5.3: grid picker + German True/False + phone hints --- */
+  "Tap the adjective or the animal – a grid with every choice opens. The dice rolls colour, adjective and animal.":
+    "Tippe auf das Eigenschaftswort oder das Tier – ein Raster mit allen Möglichkeiten öffnet sich. Der Würfel würfelt Farbe, Eigenschaftswort und Tier neu.",
+  "Choose an adjective": "Eigenschaftswort wählen",
+  "Choose an animal": "Tier wählen",
+  True: "Wahr",
+  False: "Falsch",
+  Yes: "Ja",
+  No: "Nein",
+  "Watch the board – tap the matching colour!": "Schau auf die Tafel – tippe auf die passende Farbe!",
+  "Watch the board – type your answer!": "Schau auf die Tafel – tippe deine Antwort ein!",
+  "Drag the cards into the right order!": "Ziehe die Karten in die richtige Reihenfolge!",
+  "Info – watch the board": "Info – schau auf die Tafel",
   "Drop your spreadsheet here": "Tabelle hierher ziehen",
   "CSV, Excel (.xlsx) or Kahoot JSON – or": "CSV, Excel (.xlsx) oder Kahoot-JSON – oder",
   "Browse file": "Datei auswählen",
@@ -5607,6 +5633,187 @@ const ADJ = [
 ];
 
 const COLORS = ["#7048e8", "#1368ce", "#0b8185", "#26890c", "#94ea1d", "#ffa602", "#e8590c", "#e21b3c", "#f500d8"];
+
+/* =============== 0.5.3: German names – with correct grammar ===============
+   German adjective endings follow the noun's gender:
+     masculine  "witziger Fuchs"    → -er
+     neuter     "witziges Kaninchen" → -es
+     feminine   "witzige Katze"      → -e
+   never the Kahoot-style "witzig Kaninchen". Every animal in
+   ANIMALS_DE carries its gender; animals not in the list fall back
+   to neuter ("das Tier" itself is neuter – "-es" is the least wrong
+   guess) and keep the English display name.
+   The adjective bases below are chosen so the ending can simply be
+   APPENDED (no "-el" stems like "dunkel" → "dunkles", which would
+   have to drop the e). Keys are the English bases from ADJ above –
+   a saved English identity translates into German on the fly.   */
+const ADJ_DE = {
+  Swift: "Flink", Bold: "Kühn", Quiet: "Leise", Wild: "Wild", Clever: "Schlau",
+  Cheeky: "Frech", Gentle: "Sanft", Lively: "Munter", Brave: "Tapfer", Calm: "Ruhig",
+  Speedy: "Schnell", Quirky: "Schrullig", Sharp: "Scharf", Cozy: "Kuschelig", Happy: "Fröhlich",
+  Sleepy: "Schläfrig", Sneaky: "Listig", Lucky: "Glücklich", Mighty: "Stark", Sunny: "Sonnig",
+  Frosty: "Frostig", Shiny: "Glänzend", Curious: "Neugierig", Dizzy: "Schwindelig", Jolly: "Vergnügt",
+  Mellow: "Entspannt", Noisy: "Laut", Rusty: "Rostig", Silky: "Seidig", Snappy: "Flott",
+  Sparky: "Funkelnd", Steady: "Beständig", Witty: "Witzig", Zippy: "Zackig", Cosmic: "Kosmisch",
+  Golden: "Golden", Misty: "Nebelig", Nimble: "Behände", Bubbly: "Sprudelig", Chatty: "Gesprächig",
+  Crafty: "Gerissen", Dreamy: "Verträumt", Eager: "Eifrig", Fancy: "Schick", Fuzzy: "Plüschig",
+  Giddy: "Kribbelig", Hardy: "Zäh", Jumpy: "Zappelig", Keen: "Wach", Lazy: "Faul",
+  Nutty: "Verrückt", Playful: "Verspielt", Plucky: "Mutig", Quick: "Rasch", Shy: "Schüchtern",
+  Silly: "Albern", Slick: "Geschmeidig", Tidy: "Ordentlich", Tiny: "Winzig", Tough: "Hart",
+  Upbeat: "Gutgelaunt", Wacky: "Schräg", Whimsical: "Launisch", Wise: "Weise", Zany: "Skurril",
+  Dashing: "Gewandt", Gutsy: "Beherzt", Handy: "Geschickt", Posh: "Vornehm", Swanky: "Prächtig",
+  Trendy: "Modern", Breezy: "Luftig", Chilly: "Kühl", Cloudy: "Wolkig", Craggy: "Schroff",
+  Dusty: "Staubig", Fiery: "Feurig", Fierce: "Grimmig", Fluffy: "Flauschig", Foggy: "Diesig",
+  Free: "Frei", Glowing: "Leuchtend", Icy: "Eisig", Rainy: "Regnerisch", Roaring: "Brüllend",
+  Rushing: "Brausend", Snowy: "Verschneit", Soaring: "Schwebend", Splashy: "Spritzig", Starry: "Sternklar",
+  Stony: "Steinern", Stormy: "Stürmisch", Windy: "Windig", Ashen: "Aschfahl", Azure: "Azurblau",
+  Emerald: "Smaragdgrün", Indigo: "Indigoblau", Rosy: "Rosig", Silvery: "Silbrig", Smoky: "Rauchig",
+  Violet: "Violett", Ancient: "Uralt", Arcane: "Geheimnisvoll", Astral: "Astral", Epic: "Episch",
+  Fearless: "Furchtlos", Feral: "Ungezähmt", Gilded: "Vergoldet", Glittery: "Glitzernd", Grand: "Erhaben",
+  Heroic: "Heldenhaft", Infinite: "Unendlich", Legendary: "Legendär", Loyal: "Treu", Majestic: "Majestätisch",
+  Marvelous: "Wunderbar", Mystic: "Mystisch", Noble: "Adelig", Primal: "Urtümlich", Proud: "Stolz",
+  Regal: "Fürstlich", Royal: "Königlich", Sacred: "Heilig", Shadowy: "Schattig", Silent: "Lautlos",
+  Timeless: "Zeitlos", Valiant: "Wacker", Cheery: "Heiter", Energetic: "Energiegeladen", Frantic: "Hektisch",
+  Goofy: "Tölpelhaft", Hasty: "Eilig", Modest: "Bescheiden", Nifty: "Pfiffig", Odd: "Sonderbar",
+  Puffy: "Aufgeplustert", Rapid: "Blitzschnell", Rascally: "Schelmisch", Sassy: "Vorlaut", Smooth: "Samtig",
+  Snug: "Behaglich", Spry: "Rüstig", Sweet: "Süß", Thrifty: "Sparsam", Ticklish: "Kitzelig",
+  Twitchy: "Nervös", Vibrant: "Lebendig", Wobbly: "Wackelig", Zesty: "Würzig", Bonny: "Hübsch",
+  Brash: "Dreist", Canny: "Gewieft", Daring: "Wagemutig", Earnest: "Ernsthaft",
+};
+const ADJ_DE_LIST = Object.keys(ADJ_DE).map((k) => ADJ_DE[k]);
+const ADJ_DE_REV = (() => {
+  const r = {};
+  for (const k of Object.keys(ADJ_DE)) r[ADJ_DE[k]] = k;
+  return r;
+})();
+
+/* svg id → [German name, gender m/f/n]. Covers every FALLBACK_ANIMALS
+   candidate plus the common extra spellings an svg/ folder may use.   */
+const ANIMALS_DE = {
+  cat: ["Katze", "f"], dog: ["Hund", "m"], fox: ["Fuchs", "m"], panda: ["Panda", "m"],
+  bear: ["Bär", "m"], owl: ["Eule", "f"], frog: ["Frosch", "m"], duck: ["Ente", "f"],
+  penguin: ["Pinguin", "m"], rabbit: ["Kaninchen", "n"], tiger: ["Tiger", "m"], lion: ["Löwe", "m"],
+  elephant: ["Elefant", "m"], giraffe: ["Giraffe", "f"], zebra: ["Zebra", "n"], monkey: ["Affe", "m"],
+  pig: ["Schwein", "n"], cow: ["Kuh", "f"], horse: ["Pferd", "n"], sheep: ["Schaf", "n"],
+  chicken: ["Huhn", "n"], mouse: ["Maus", "f"], bat: ["Fledermaus", "f"], bee: ["Biene", "f"],
+  butterfly: ["Schmetterling", "m"], fish: ["Fisch", "m"], shark: ["Hai", "m"], whale: ["Wal", "m"],
+  octopus: ["Oktopus", "m"], crab: ["Krabbe", "f"], turtle: ["Schildkröte", "f"], snake: ["Schlange", "f"],
+  lizard: ["Echse", "f"], dragon: ["Drache", "m"], unicorn: ["Einhorn", "n"], wolf: ["Wolf", "m"],
+  deer: ["Hirsch", "m"], koala: ["Koala", "m"], kangaroo: ["Känguru", "n"], sloth: ["Faultier", "n"],
+  otter: ["Otter", "m"], raccoon: ["Waschbär", "m"], flamingo: ["Flamingo", "m"], hedgehog: ["Igel", "m"],
+  squirrel: ["Eichhörnchen", "n"], hamster: ["Hamster", "m"], goat: ["Ziege", "f"], donkey: ["Esel", "m"],
+  camel: ["Kamel", "n"], crocodile: ["Krokodil", "n"], hippo: ["Nilpferd", "n"], rhino: ["Nashorn", "n"],
+  peacock: ["Pfau", "m"], parrot: ["Papagei", "m"], eagle: ["Adler", "m"], crow: ["Krähe", "f"],
+  seagull: ["Möwe", "f"], dolphin: ["Delfin", "m"], seal: ["Robbe", "f"], snail: ["Schnecke", "f"],
+  spider: ["Spinne", "f"], ant: ["Ameise", "f"], ladybug: ["Marienkäfer", "m"], ladybird: ["Marienkäfer", "m"],
+  dragonfly: ["Libelle", "f"], bison: ["Bison", "m"], moose: ["Elch", "m"], elk: ["Elch", "m"],
+  lynx: ["Luchs", "m"], leopard: ["Leopard", "m"], cheetah: ["Gepard", "m"], jaguar: ["Jaguar", "m"],
+  puma: ["Puma", "m"], cougar: ["Puma", "m"], "polar-bear": ["Eisbär", "m"], polarbear: ["Eisbär", "m"],
+  "sea-lion": ["Seelöwe", "m"], "sea_lion": ["Seelöwe", "m"], bull: ["Stier", "m"], rooster: ["Hahn", "m"],
+  hen: ["Henne", "f"], chick: ["Küken", "n"], swan: ["Schwan", "m"], goose: ["Gans", "f"],
+  dove: ["Taube", "f"], pigeon: ["Taube", "f"], bird: ["Vogel", "m"], falcon: ["Falke", "m"],
+  hawk: ["Falke", "m"], hummingbird: ["Kolibri", "m"], ostrich: ["Strauß", "m"], pelican: ["Pelikan", "m"],
+  parakeet: ["Sittich", "m"], squid: ["Tintenfisch", "m"], jellyfish: ["Qualle", "f"], lobster: ["Hummer", "m"],
+  shrimp: ["Garnele", "f"], seahorse: ["Seepferdchen", "n"], starfish: ["Seestern", "m"], clam: ["Muschel", "f"],
+  mussel: ["Muschel", "f"], oyster: ["Auster", "f"], coral: ["Koralle", "f"], beetle: ["Käfer", "m"],
+  grasshopper: ["Heuschrecke", "f"], locust: ["Heuschrecke", "f"], mosquito: ["Mücke", "f"], fly: ["Fliege", "f"],
+  moth: ["Motte", "f"], hornet: ["Hornisse", "f"], wasp: ["Wespe", "f"], worm: ["Wurm", "m"],
+  scorpion: ["Skorpion", "m"], centipede: ["Tausendfüßler", "m"], badger: ["Dachs", "m"],
+  beaver: ["Biber", "m"], chinchilla: ["Chinchilla", "n"], chipmunk: ["Streifenhörnchen", "n"],
+  coyote: ["Kojote", "m"], gopher: ["Ziesel", "m"], groundhog: ["Murmeltier", "n"], marmot: ["Murmeltier", "n"],
+  mole: ["Maulwurf", "m"], opossum: ["Opossum", "n"], possum: ["Opossum", "n"], platypus: ["Schnabeltier", "n"],
+  porcupine: ["Stachelschwein", "n"], skunk: ["Stinktier", "n"], weasel: ["Wiesel", "n"], stoat: ["Wiesel", "n"],
+  ermine: ["Wiesel", "n"], wolverine: ["Vielfraß", "m"], yak: ["Yak", "n"], ox: ["Ochse", "m"],
+  buffalo: ["Büffel", "m"], calf: ["Kalb", "n"], foal: ["Fohlen", "n"], stallion: ["Hengst", "m"],
+  mare: ["Stute", "f"], mule: ["Maultier", "n"], reindeer: ["Rentier", "n"], caribou: ["Rentier", "n"],
+  ibex: ["Steinbock", "m"], chamois: ["Gämse", "f"], gazelle: ["Gazelle", "f"], antelope: ["Antilope", "f"],
+  warthog: ["Warzenschwein", "n"], boar: ["Wildschwein", "n"], wildboar: ["Wildschwein", "n"],
+  hyena: ["Hyäne", "f"], jackal: ["Schakal", "m"], meerkat: ["Erdmännchen", "n"], lemur: ["Lemur", "m"],
+  loris: ["Lori", "m"], ape: ["Menschenaffe", "m"], gorilla: ["Gorilla", "m"], chimp: ["Schimpanse", "m"],
+  chimpanzee: ["Schimpanse", "m"], orangutan: ["Orang-Utan", "m"], baboon: ["Pavian", "m"],
+  mandrill: ["Mandrill", "m"], armadillo: ["Gürteltier", "n"], anteater: ["Ameisenbär", "m"],
+  dino: ["Dino", "m"], dinosaur: ["Dinosaurier", "m"], trex: ["T-Rex", "m"], "t-rex": ["T-Rex", "m"],
+  triceratops: ["Triceratops", "m"], stegosaurus: ["Stegosaurus", "m"], mammoth: ["Mammut", "n"],
+  llama: ["Lama", "n"], alpaca: ["Alpaka", "n"], griffin: ["Greif", "m"], phoenix: ["Phönix", "m"],
+  yeti: ["Yeti", "m"], monster: ["Monster", "n"], ghost: ["Geist", "m"], robot: ["Roboter", "m"],
+  fairy: ["Fee", "f"], witch: ["Hexe", "f"], wizard: ["Zauberer", "m"], pirate: ["Pirat", "m"],
+  ninja: ["Ninja", "m"], teddy: ["Teddy", "m"], snowman: ["Schneemann", "m"], cactus: ["Kaktus", "m"],
+  mushroom: ["Pilz", "m"], flower: ["Blume", "f"], tree: ["Baum", "m"], star: ["Stern", "m"],
+  cloud: ["Wolke", "f"], rainbow: ["Regenbogen", "m"], sun: ["Sonne", "f"], moon: ["Mond", "m"],
+  heart: ["Herz", "n"],
+};
+
+/* ---- 0.5.3: name helpers (used by client.js and host.js) ---- */
+function isDe() {
+  return typeof I18N !== "undefined" && I18N.lang === "de";
+}
+/* adjective base list of the ACTIVE language */
+function adjList() {
+  return isDe() ? ADJ_DE_LIST : ADJ;
+}
+/* translate an adjective base into the active language – a base that
+   already IS in that language stays untouched, and a base with no
+   translation (old saved identity, custom word) rolls a fresh German
+   one so every name stays grammatical                       */
+function adjToLang(adj) {
+  if (isDe()) {
+    if (Object.prototype.hasOwnProperty.call(ADJ_DE, adj)) return ADJ_DE[adj];
+    if (Object.prototype.hasOwnProperty.call(ADJ_DE_REV, adj)) return adj; /* schon deutsch */
+    return rnd(ADJ_DE_LIST);
+  }
+  if (Object.prototype.hasOwnProperty.call(ADJ_DE_REV, adj)) return ADJ_DE_REV[adj];
+  return adj; /* englisch (oder unbekannt) bleibt wie es ist */
+}
+function animalDe(id) {
+  const k = String(id || "").toLowerCase();
+  let hit = Object.prototype.hasOwnProperty.call(ANIMALS_DE, k) ? ANIMALS_DE[k] : null;
+  if (!hit) {
+    const k2 = k.replace(/[^a-z0-9]/g, "");
+    hit = Object.prototype.hasOwnProperty.call(ANIMALS_DE, k2) ? ANIMALS_DE[k2] : null;
+  }
+  return hit;
+}
+function animalGender(id) {
+  const a = animalDe(id);
+  return a ? a[1] : "n"; /* unknown → neuter, like "das Tier" */
+}
+/* display name of an animal in the active language */
+function animalLabel(id) {
+  const a = animalDe(id);
+  return isDe() && a ? a[0] : animalName(id);
+}
+/* append the gender ending – the bases are chosen so this is safe.
+   Special case: bases ending in -e (leise, weise) take only the
+   suffix consonant ("Leises", "Leiser", "Leise") – never "Leisees" */
+function inflectAdj(base, g) {
+  const eBase = /e$/i.test(base);
+  if (g === "f") return eBase ? base : base + "e";
+  if (g === "m") return eBase ? base + "r" : base + "er";
+  return eBase ? base + "s" : base + "es";
+}
+/* the adjective as it appears in front of the animal (inflected) */
+function displayAdj(adj, animal) {
+  return isDe() ? inflectAdj(adj, animalGender(animal)) : adj;
+}
+/* the full player name in the active language, with correct grammar */
+function composeName(adj, animal) {
+  if (!isDe()) return adj + " " + animalName(animal);
+  return inflectAdj(adj, animalGender(animal)) + " " + animalLabel(animal);
+}
+/* 0.5.3: answer texts that are EXACTLY True/False/Yes/No/… display
+   German in German mode ("Wahr"/"Falsch"/"Ja"/"Nein"). Applied at
+   RENDER time only – the quiz data itself is never rewritten.     */
+const DE_ANSWER_WORDS = {
+  true: "Wahr", false: "Falsch", wahr: "Wahr", falsch: "Falsch", unwahr: "Falsch",
+  yes: "Ja", no: "Nein", ja: "Ja", nein: "Nein",
+  right: "Richtig", wrong: "Falsch", correct: "Richtig", incorrect: "Falsch",
+  richtig: "Richtig", stimmt: "Stimmt", "stimmt nicht": "Stimmt nicht",
+};
+function dispAnswerText(a) {
+  if (typeof a !== "string" || !isDe()) return a;
+  const k = plainText(a).trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(DE_ANSWER_WORDS, k) ? DE_ANSWER_WORDS[k] : a;
+}
 /* ---- animal pool: loaded from the svg folder ---- */
 const AV = { list: null, svg: {}, pending: {} };
 
@@ -5856,7 +6063,9 @@ function randomName(taken = new Set()) {
   if (!pool.length) return { name: "Player " + (10 + Math.floor(Math.random() * 90)), animal: "cat" };
   for (let i = 0; i < 60; i++) {
     const an = rnd(pool);
-    const nm = rnd(ADJ) + " " + animalName(an);
+    /* 0.5.3: names follow the host's language – in German with the
+       correct ending ("Witziges Kaninchen") */
+    const nm = composeName(rnd(adjList()), an);
     if (!taken.has(nm)) return { name: nm, animal: an };
   }
   return { name: "Player " + (10 + Math.floor(Math.random() * 90)), animal: pool[0] || "cat" };
@@ -5871,10 +6080,10 @@ function avEl(p) {
 }
 
 </script>
-<!-- END js/core.js?v=052 -->
+<!-- END js/core.js?v=053 -->
 
     
-<!-- BEGIN js/net.js?v=052 -->
+<!-- BEGIN js/net.js?v=053 -->
 <script  defer>
 "use strict";
 /* Feliz 0.5.2 – net.js · the new room connection
@@ -6743,10 +6952,10 @@ const NET = (() => {
 if (typeof module !== "undefined" && module.exports) module.exports = NET;
 
 </script>
-<!-- END js/net.js?v=052 -->
+<!-- END js/net.js?v=053 -->
 
     
-<!-- BEGIN js/audio.js?v=052 -->
+<!-- BEGIN js/audio.js?v=053 -->
 <script  defer>
 "use strict";
 
@@ -6860,10 +7069,10 @@ const SFX = (() => {
 ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, () => AudioCore.ensure(), { once: true, capture: true }));
 
 </script>
-<!-- END js/audio.js?v=052 -->
+<!-- END js/audio.js?v=053 -->
 
     
-<!-- BEGIN js/qr.js?v=052 -->
+<!-- BEGIN js/qr.js?v=053 -->
 <script  defer>
 "use strict";
 
@@ -7114,10 +7323,10 @@ const QR = (() => {
 })();
 
 </script>
-<!-- END js/qr.js?v=052 -->
+<!-- END js/qr.js?v=053 -->
 
     
-<!-- BEGIN js/import.js?v=052 -->
+<!-- BEGIN js/import.js?v=053 -->
 <script  defer>
 "use strict";
 
@@ -7995,13 +8204,34 @@ async function handleFile(file) {
 }
 
 </script>
-<!-- END js/import.js?v=052 -->
+<!-- END js/import.js?v=053 -->
 
     
-<!-- BEGIN js/host.js?v=052 -->
+<!-- BEGIN js/host.js?v=053 -->
 <script  defer>
 "use strict";
-/* 0.5.1 – NEW ROOM CONNECTION (js/net.js, MQTT over public brokers):
+/* 0.5.3 – MINIMAL PLAYER PAYLOAD + TRUE/FALSE IN GERMAN:
+   • The phones never needed the question text, the image or the
+     answer texts – the board carries all of that. On a bad school
+     link those payloads (embedded spreadsheet images can be six
+     figures of bytes) were exactly what made phones hang and drop:
+     every question push went to every phone, again on every QoS-1
+     retry, again on every catch-up push. From now on a question
+     reaches a phone as (playerQuestionPayload):
+       quiz   → the NUMBER of buttons, as an array of empty strings
+                (an old cached client still builds the right number
+                of tappable buttons from it) + a "tf"/"yn" hint for
+                true/false-style pairs, which the phone labels in ITS
+                OWN language (Wahr/Falsch) – zero content on the wire
+       input  → nothing but the type (the keyboard opens)
+       order  → the item texts (the cards ARE the tool)
+       info   → nothing
+     Waage mode deliberately KEEPS texts, answers and images: there
+     the phone is the only screen that shows the question at all.
+   • True/False/Yes/No answers display as Wahr/Falsch/Ja/Nein on the
+     German board (dispAnswerText from core.js – display only, the
+     quiz data itself is never rewritten).
+   0.5.1 – NEW ROOM CONNECTION (js/net.js, MQTT over public brokers):
    The old PeerJS/WebRTC transport needed a direct UDP path from the
    host to every single phone – exactly what school firewalls, WLAN
    guest networks and carrier CGNAT (DS-Lite) refuse. Now every device
@@ -8086,15 +8316,24 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
   };
   console.warn("[Feliz] core.js older than host.js – formatting inactive, hard-refresh (Ctrl+F5)");
 }
-console.info("[Feliz] host.js 0.5.2 · MQTT room connection (net.js) · login-storm fix: quiet rejoins, lobby render throttle");
+console.info("[Feliz] host.js 0.5.3 · minimal player payload (no question/image/answers on the phones) · True/False as Wahr/Falsch on the German board");
 /* v2.17: visible version badge so "old code still served" is provable */
 if (document.body) {
   const badge = document.createElement("div");
-  badge.textContent = "Feliz 0.5.2";
+  badge.textContent = "Feliz 0.5.3";
+  badge.id = "felizVerBadge";
   badge.title = "Zeigt die tatsächlich laufende Version. Fehlt dieses Eckchen nach einem Neuladen, dient der Browser noch eine alte Datei aus dem Cache: hart nachladen (Strg+F5).";
   badge.style.cssText =
     "position:fixed;left:8px;bottom:8px;z-index:99999;opacity:.45;font:11px/1.5 monospace;pointer-events:none";
   document.body.appendChild(badge);
+  /* 0.5.3: the badge belongs on the BOARD – on a player device it only
+     sat over the answer buttons and the picker grid, so main.js's
+     body.client mode hides it */
+  try {
+    const st = document.createElement("style");
+    st.textContent = "body.client #felizVerBadge{display:none}";
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
 }
 
 /* =============== v2.22: question normalization ===============
@@ -8155,6 +8394,38 @@ function normalizeQuiz() {
       q.correctOrder = q.answers.map((_, i) => i); /* last resort: given order */
     }
   });
+}
+
+/* =============== 0.5.3: what a phone gets per question ===============
+   Every push to a phone goes through here – start, late join and the
+   heartbeat catch-up. See the file header for what is sent and why. */
+const TF_TRUE_W = ["true", "wahr", "richtig", "correct", "right", "stimmt"];
+const TF_FALSE_W = ["false", "falsch", "wrong", "incorrect", "unwahr", "stimmt nicht"];
+const YN_YES_W = ["yes", "ja", "y"];
+const YN_NO_W = ["no", "nein", "n"];
+function tfLabelOf(q) {
+  const a = Array.isArray(q.answers) ? q.answers : [];
+  if (a.length !== 2) return null;
+  const x = plainText(a[0]).trim().toLowerCase();
+  const y = plainText(a[1]).trim().toLowerCase();
+  if (TF_TRUE_W.includes(x) && TF_FALSE_W.includes(y)) return "tf";
+  if (YN_YES_W.includes(x) && YN_NO_W.includes(y)) return "yn";
+  return null;
+}
+function playerQuestionPayload(q, qi) {
+  const t = q.type || "";
+  const msg = { t: "question", i: qi, n: G.order.length, type: t || null, time: q.time };
+  if (t === "order") {
+    msg.ans = Array.isArray(q.answers) ? q.answers : []; /* the cards to sort */
+    return msg;
+  }
+  if (t === "info" || t === "input") return msg; /* nothing else needed */
+  /* quiz: only the button count, as empty strings */
+  const nA = Array.isArray(q.answers) ? q.answers.length : 0;
+  msg.ans = new Array(nA).fill("");
+  const lbl = tfLabelOf(q);
+  if (lbl) msg.lbl = lbl; /* phone labels Wahr/Falsch in its own language */
+  return msg;
 }
 
 /* =============== host game state =============== */
@@ -8472,18 +8743,7 @@ function routePlayerMsg(pid, m) {
          within one heartbeat interval.                              */
       notePing(pl);
       if (G.started && (G.state === "active" || G.state === "info") && G.q) {
-        const q = G.q;
-        NET.hostSend(pid, {
-          t: "question",
-          i: G.qi,
-          n: G.order.length,
-          text: q.text,
-          desc: q.type === "info" ? q.desc || "" : null,
-          ans: Array.isArray(q.answers) ? q.answers : [],
-          time: q.time,
-          type: q.type || null,
-          media: q.media && q.media.kind === "img" ? { src: q.media.src } : null,
-        });
+        NET.hostSend(pid, playerQuestionPayload(G.q, G.qi)); /* 0.5.3: minimal */
         updateTSub();
       } else if (G.state === "waage" && G.quiz && typeof waageQuestionList === "function") {
         NET.hostSend(pid, { t: "waageStart", questions: waageQuestionList() });
@@ -8621,18 +8881,7 @@ function onJoin(pid, m) {
   NET.hostSend(pid, { t: "welcome", name: p.name, animal: p.animal, color: p.color, total: G.quiz ? G.quiz.questions.length : 0, net: 3 });
   /* late joiner in the middle of a running question: push it directly */
   if (G.started && G.state === "active" && G.q) {
-    const q = G.q;
-    NET.hostSend(pid, {
-      t: "question",
-      i: G.qi,
-      n: G.order.length,
-      text: q.text,
-      desc: q.type === "info" ? q.desc || "" : null,
-      ans: Array.isArray(q.answers) ? q.answers : [],
-      time: q.time,
-      type: q.type || null,
-      media: q.media && q.media.kind === "img" ? { src: q.media.src } : null,
-    });
+    NET.hostSend(pid, playerQuestionPayload(G.q, G.qi)); /* 0.5.3: minimal */
     updateTSub();
   } else if (G.started && G.state === "waage" && G.quiz && typeof waageQuestionList === "function") {
     /* v2.21: (re)joiner during balance mode gets the question list at
@@ -8854,7 +9103,7 @@ function renderStage(q) {
       const b = el("div", "ans a" + (i + 1));
       if (q.type !== "order") b.innerHTML = '<svg class="ashape"><use href="#' + SHAPES[i] + '"/></svg>';
       b.innerHTML += '<span class="atext"></span><span class="cnt" hidden></span>';
-      setRich(b.querySelector(".atext"), a); /* v2.16: formatting renders */
+      setRich(b.querySelector(".atext"), dispAnswerText(a)); /* v2.16 formatting · 0.5.3 True/False → Wahr/Falsch */
       anscol.appendChild(b);
       answerEls.push(b);
     });
@@ -8961,20 +9210,8 @@ function beginAnswering() {
   scheduleBots();
 }
 function broadcastQuestion() {
-  const q = G.q;
-  conns().forEach((c) =>
-    c.send({
-      t: "question",
-      i: G.qi,
-      n: G.order.length,
-      text: q.text,
-      desc: q.type === "info" ? q.desc || "" : null,
-      ans: Array.isArray(q.answers) ? q.answers : [], /* v2.22: never undefined – the old client crashed on it */
-      time: q.time,
-      type: q.type || null,
-      media: q.media && q.media.kind === "img" ? { src: q.media.src } : null,
-    }),
-  );
+  const msg = playerQuestionPayload(G.q, G.qi); /* 0.5.3: minimal – the phones get neither text, nor image, nor answer texts */
+  conns().forEach((c) => c.send(msg));
 }
 function scheduleBots() {
   const q = G.q;
@@ -9157,7 +9394,7 @@ function renderResultsInput(correctCount) {
     /* v2.22: accept may be missing (editor-created type-in questions) –
        fall back to the first answer card text                          */
     const sol = (Array.isArray(q.accept) && q.accept[0]) || (Array.isArray(q.answers) && q.answers[0]) || "—";
-    setRich(card.querySelector(".sol"), sol); /* formatting renders */
+    setRich(card.querySelector(".sol"), dispAnswerText(sol)); /* v2.16 formatting · 0.5.3 True/False → Wahr/Falsch */
     const cntEl = card.querySelector(".cnt");
     cntEl.hidden = false;
     countUp(cntEl, correctCount, 600, (v) => String(Math.round(v)));
@@ -9435,14 +9672,23 @@ $("#podBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/host.js?v=052 -->
+<!-- END js/host.js?v=053 -->
 
     
-<!-- BEGIN js/waage.js?v=052 -->
+<!-- BEGIN js/waage.js?v=053 -->
 <script  defer>
 "use strict";
 
 /* =============== balance mode ("Waage") =============== */
+/* 0.5.3 – DATA REDUCTION, DELIBERATELY NOT HERE: in balance mode the
+   questions run SELF-PACED on the phones and the host screen only
+   shows the glasses – the phone is the ONLY screen that displays
+   question, image and answer texts. That is why waageQuestionList()
+   below still sends texts, answers and images (the client renders
+   them; only True/False-style answer texts display as Wahr/Falsch
+   in German – see dispAnswerText in core.js). The classic mode is
+   where the payload shrank from possibly 100 KB+ to under 200 bytes
+   (see host.js 0.5.3, playerQuestionPayload).                      */
 /* v2.22: German texts via T()/TT() (core.js) – team names, dialog and
    victory screen follow the flag button. No logic changes.       */
 
@@ -9681,6 +9927,9 @@ function computeTiltTarget() {
 /* v2.21: the list builder is its own function – host.js reuses it to
    re-push the questions to (re)joiners mid-round                    */
 function waageQuestionList() {
+  /* 0.5.3: unchanged ON PURPOSE – in balance mode the phone is the
+     only question screen (see file header). desc only travels for
+     info slides, answers only where the type needs them on the phone. */
   return G.quiz.questions.map((q, i) => ({
     ri: i,
     text: q.text,
@@ -10013,10 +10262,10 @@ function waageVictory() {
 }
 
 </script>
-<!-- END js/waage.js?v=052 -->
+<!-- END js/waage.js?v=053 -->
 
     
-<!-- BEGIN js/create.js?v=052 -->
+<!-- BEGIN js/create.js?v=053 -->
 <script  defer>
 "use strict";
 
@@ -10357,10 +10606,10 @@ function exportCreateCsv() {
 console.info("[Feliz] create.js v2.23 · editor texts in EN/DE via T()/TT() (core.js) · live language switch");
 
 </script>
-<!-- END js/create.js?v=052 -->
+<!-- END js/create.js?v=053 -->
 
     
-<!-- BEGIN js/library.js?v=052 -->
+<!-- BEGIN js/library.js?v=053 -->
 <script  defer>
 "use strict";
 
@@ -10699,15 +10948,36 @@ function pvQEl(q, idx) {
 console.info("[Feliz] library.js v2.23 · library texts in EN/DE via T()/TT() (core.js) · quiz content never translated");
 
 </script>
-<!-- END js/library.js?v=052 -->
+<!-- END js/library.js?v=053 -->
 
     
-<!-- BEGIN js/client.js?v=052 -->
+<!-- BEGIN js/client.js?v=053 -->
 <script  defer>
 "use strict";
 
 /* =============== client (player device) =============== */
-/* 0.5.2 – LOGIN-STORM FIX (the loop itself lives in net.js): after
+/* 0.5.3 – LESS DATA, FASTER PICKING, GERMAN NAMES:
+   • MINIMAL QUESTION PUSH: the phones no longer receive (let alone
+     render) the question text, the image or the answer texts – the
+     board carries all of that. A quiz question now arrives as the
+     NUMBER of answer buttons plus, for true/false-style pairs, a
+     hint that labels the two buttons Wahr/Falsch (localized HERE,
+     zero content over the wire). Sorting questions keep their item
+     texts (the cards ARE the tool), type-in questions keep nothing
+     but the keyboard. On a bad school link this shrinks every
+     question push from possibly six figures of bytes (embedded
+     images!) to under 200 – fewer hangs, fewer QoS-1 retransmits,
+     fewer dropped kids.
+   • GRID PICKER: a tap on the adjective or the animal opens a grid
+     with EVERY choice at once (the arrows are gone – stepping
+     through ~200 adjectives one tap at a time was slow). The old
+     arrow buttons stay in the DOM (hidden) so an unreplaced main.js
+     can never crash on them.
+   • GERMAN NAMES: adjectives and animals in German with the
+     grammatically correct ending – "witziges Kaninchen", "witziger
+     Fuchs", "witzige Katze" (see core.js 0.5.3). A tap on the flag
+     translates the saved identity and re-renders the card live.
+   0.5.2 – LOGIN-STORM FIX (the loop itself lives in net.js): after
    any dropped link the phone re-logged in dozens of times per second
    – the names blinked on the board, welcomes and questions flooded
    back, brokers threw phones out. net.js now ends that loop at the
@@ -10801,7 +11071,7 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
     if (n) n.textContent = s == null ? "" : String(s);
   };
 }
-console.info("[Feliz] client.js 0.5.2 · MQTT transport (net.js) · login-storm fix: join rate limit, duplicate-welcome guard, heartbeat restored");
+console.info("[Feliz] client.js 0.5.3 · minimal player payload · grid picker instead of arrows · German names with correct grammar");
 const C = { room: "", my: null, me: null, pid: "", qi: -1, fbQi: -1, qT0: 0, answered: false, finished: false, retryTO: null, noRetry: false, recTries: 0, hostNet: 0, lastRx: 0, hbInt: null, waageTs: 0, lastJoinAt: 0, welcomeAt: 0, welcomeName: "", readyAt: 0 };
 
 /* v2.22: normalize the question type the SAME way the host does – the
@@ -10847,17 +11117,23 @@ function showC(id) {
   document.querySelectorAll("#client .cscr").forEach((s) => s.classList.toggle("on", s.id === id));
 }
 
-/* ---- identity: adjective rolls, animal cycles through the svg folder ---- */
+/* ---- identity: 0.5.3 – a tap opens the grid, names follow the
+     language, German names carry the correct ending
+     ("witziges Kaninchen" – helpers from core.js) ---- */
 function animalPool() {
   return AV.list || [];
+}
+function setName() {
+  C.my.name = composeName(C.my.adj, C.my.animal);
 }
 function renderIdentity() {
   if (!C.my) return;
   $("#cjName").textContent = C.my.name;
   $("#tabName").textContent = C.my.name;
+  const adjTxt = displayAdj(C.my.adj, C.my.animal); /* inflected in German */
   const setAdj = (sel) => {
     const n = $(sel);
-    if (n) n.textContent = C.my.adj;
+    if (n) n.textContent = adjTxt;
   };
   setAdj("#cjAdj");
   setAdj("#tabAdj");
@@ -10881,23 +11157,29 @@ async function loadIdentity() {
     saved = JSON.parse(localStorage.getItem("feliz_player") || "null");
   } catch (e) {}
   if (saved && saved.animal && /^[a-z0-9_-]+$/i.test(saved.animal)) {
-    C.my = { animal: saved.animal, adj: saved.adj || rnd(ADJ), color: COLORS.includes(saved.color) ? saved.color : COLORS[0] };
+    C.my = { animal: saved.animal, adj: saved.adj || rnd(adjList()), color: COLORS.includes(saved.color) ? saved.color : COLORS[0] };
   } else {
-    C.my = { animal: rnd(animalPool()), adj: rnd(ADJ), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+    C.my = { animal: rnd(animalPool()), adj: rnd(adjList()), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
   }
-  C.my.name = C.my.adj + " " + animalName(C.my.animal);
+  /* 0.5.3: a base saved in the OTHER language translates into the
+     active one – unknown bases roll a fresh German adjective, so a
+     name is never half English, half German                      */
+  C.my.adj = adjToLang(C.my.adj);
+  setName();
   renderIdentity();
 }
-/* adjective: step through the list, the animal stays */
+/* kept for main.js / older callers: step through the list (the grid
+   made this obsolete, but the functions must stay) */
 function cycleAdj(dir) {
   if (!C.my) {
     propose();
     return;
   }
-  let idx = ADJ.indexOf(C.my.adj);
-  idx = ((idx < 0 ? 0 : idx) + dir + ADJ.length) % ADJ.length;
-  C.my.adj = ADJ[idx];
-  C.my.name = C.my.adj + " " + animalName(C.my.animal);
+  const list = adjList();
+  let idx = list.indexOf(C.my.adj);
+  idx = ((idx < 0 ? 0 : idx) + dir + list.length) % list.length;
+  C.my.adj = list[idx];
+  setName();
   renderIdentity();
   saveIdentity();
   SFX.select();
@@ -10909,11 +11191,11 @@ function rerollAll() {
     propose();
     return;
   }
-  C.my.adj = rndOther(ADJ, C.my.adj);
+  C.my.adj = rndOther(adjList(), C.my.adj);
   const pool = animalPool();
   if (pool.length) C.my.animal = rndOther(pool, C.my.animal);
   C.my.color = rndOther(COLORS, C.my.color);
-  C.my.name = C.my.adj + " " + animalName(C.my.animal);
+  setName();
   renderIdentity();
   saveIdentity();
   SFX.select();
@@ -10929,23 +11211,190 @@ function rndOther(arr, cur) {
 }
 /* full random (first visit) */
 function propose() {
-  C.my = { animal: rnd(animalPool()), adj: rnd(ADJ), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
-  C.my.name = C.my.adj + " " + animalName(C.my.animal);
+  C.my = { animal: rnd(animalPool()), adj: rnd(adjList()), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+  setName();
   renderIdentity();
   saveIdentity();
 }
-/* arrows: cycle through the svg files */
+/* kept for main.js / older callers: cycle through the svg files */
 function cycleAnimal(dir) {
   const pool = animalPool();
   if (!pool.length || !C.my) return;
   let idx = pool.indexOf(C.my.animal);
   idx = ((idx < 0 ? 0 : idx) + dir + pool.length) % pool.length;
   C.my.animal = pool[idx];
-  C.my.name = C.my.adj + " " + animalName(C.my.animal);
+  setName();
   renderIdentity();
   saveIdentity();
   SFX.select();
 }
+
+/* ---- 0.5.3: the grid picker – tap adjective or animal, choose from
+     a raster with every option. One tap instead of stepping through
+     the list with arrows; German names (with ending) right in the
+     tiles. The sheet is built here and styled by injected CSS, so
+     neither style.css nor main.js need to change.                ---- */
+const PICK = { kind: null, scrollAdj: 0, scrollAnimal: 0 };
+function pickCSS() {
+  if (document.getElementById("felizPickCSS")) return;
+  const st = document.createElement("style");
+  st.id = "felizPickCSS";
+  st.textContent =
+    "/* 0.5.3: arrows are history – the values themselves open the grid */" +
+    ".cycbtn{display:none!important}" +
+    ".adjcycle,.avcycle{gap:2px}" +
+    ".pickable{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;position:relative}" +
+    ".adjval.pickable{padding:6px 14px;border-radius:12px;border:1.5px dashed rgba(128,128,128,.5)}" +
+    ".adjval.pickable::after{content:'\u2630';margin-left:9px;opacity:.5;font-size:.85em}" +
+    ".pav.pickable::after{content:'\u2630';position:absolute;top:-7px;right:-9px;font:700 10px/1.4 Outfit,sans-serif;opacity:.75;background:rgba(0,0,0,.5);color:#fff;border-radius:7px;padding:0 4px;pointer-events:none}" +
+    ".adjval.pickable:active,.pav.pickable:active{transform:scale(.96)}" +
+    "#felizPick{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center}" +
+    "#felizPick[hidden]{display:none}" +
+    "#felizPick .fpBack{position:absolute;inset:0;background:rgba(0,0,0,.55)}" +
+    "#felizPick .fpCard{position:relative;width:100%;max-width:600px;max-height:78vh;display:flex;flex-direction:column;background:#1b1b1b;color:#f2f1ec;border-radius:18px 18px 0 0;box-shadow:0 -10px 44px rgba(0,0,0,.55)}" +
+    "@media(min-width:640px){#felizPick{align-items:center;padding:20px}#felizPick .fpCard{border-radius:18px}}" +
+    "#felizPick .fpHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;flex:0 0 auto}" +
+    "#felizPick .fpHead b{font-size:17px}" +
+    "#felizPick .fpClose{background:none;border:0;color:inherit;cursor:pointer;padding:6px;border-radius:10px;opacity:.8;display:flex}" +
+    "#felizPick .fpClose:hover{opacity:1;background:rgba(255,255,255,.12)}" +
+    "#felizPick .fpClose .ic{width:20px;height:20px;display:block}" +
+    "#felizPick .fpBody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px}" +
+    "#felizPick .fpAdj{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}" +
+    "#felizPick .fpAni{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}" +
+    "#felizPick .fptile{border:0;border-radius:12px;padding:10px 8px;font:600 13px/1.25 Outfit,sans-serif;background:#2c2c2c;color:#f2f1ec;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:46px}" +
+    "#felizPick .fptile:active{transform:translateY(1px);background:#333}" +
+    "#felizPick .fptile.sel{background:#43222d;box-shadow:inset 0 0 0 2px #e21b3c}" +
+    "#felizPick .fpav{width:44px;height:44px;border-radius:12px;background:#f2f1ec;overflow:hidden;flex:0 0 auto}" +
+    "#felizPick .fpav svg{width:100%;height:100%;display:block}" +
+    "#felizPick .fpname{font-size:11px;text-align:center;font-weight:600;line-height:1.2}" +
+    "#felizPick .fpempty{grid-column:1/-1;text-align:center;opacity:.7;font-size:13px;padding:12px}" +
+    /* 0.5.3: hint line on the phone's question screen + Wahr/Falsch labels */
+    "#cqText.chint{font-size:clamp(15px,4.2vw,22px);font-weight:600;opacity:.9;line-height:1.3}" +
+    ".abtn .atf{font-weight:800;font-size:clamp(15px,4.5vw,22px);line-height:1.2;text-shadow:0 2px 6px rgba(0,0,0,.35)}";
+  (document.head || document.documentElement).appendChild(st);
+}
+function pickSheet() {
+  let sh = document.getElementById("felizPick");
+  if (sh) return sh;
+  pickCSS();
+  sh = document.createElement("div");
+  sh.id = "felizPick";
+  sh.hidden = true;
+  sh.innerHTML =
+    '<div class="fpBack" data-close="1"></div>' +
+    '<div class="fpCard" role="dialog" aria-modal="true">' +
+    '<div class="fpHead"><b id="fpTitle"></b>' +
+    '<button class="fpClose" type="button" data-close="1" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button></div>' +
+    '<div class="fpBody" id="fpBody"></div></div>';
+  sh.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("[data-close]")) closePick();
+  });
+  (document.body || document.documentElement).appendChild(sh);
+  return sh;
+}
+function openPick(kind) {
+  if (!C.my) propose();
+  if (!C.my) return;
+  const sh = pickSheet();
+  PICK.kind = kind;
+  $("#fpTitle").textContent = kind === "adj" ? T("Choose an adjective") : T("Choose an animal");
+  const body = $("#fpBody");
+  body.innerHTML = "";
+  if (kind === "adj") {
+    body.className = "fpBody fpAdj";
+    adjList().forEach((a) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fptile" + (a === C.my.adj ? " sel" : "");
+      /* German: the inflected form that will actually stand in front
+         of the chosen animal ("Witziges" for a rabbit) */
+      b.textContent = displayAdj(a, C.my.animal);
+      b.addEventListener("click", () => pickAdj(a));
+      body.appendChild(b);
+    });
+  } else {
+    body.className = "fpBody fpAni";
+    const pool = animalPool();
+    pool.forEach((a) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fptile" + (a === C.my.animal ? " sel" : "");
+      const av = el("span", "pav fpav");
+      setAvatar(av, a);
+      b.appendChild(av);
+      b.appendChild(el("span", "fpname", animalLabel(a)));
+      b.addEventListener("click", () => pickAnimal(a));
+      body.appendChild(b);
+    });
+    if (!pool.length) body.appendChild(el("p", "fpempty", "–"));
+  }
+  sh.hidden = false;
+  const savedScroll = kind === "adj" ? PICK.scrollAdj : PICK.scrollAnimal;
+  requestAnimationFrame(() => {
+    body.scrollTop = savedScroll;
+    if (!savedScroll) {
+      const cur = body.querySelector(".sel");
+      if (cur && cur.scrollIntoView) {
+        try {
+          cur.scrollIntoView({ block: "center" });
+        } catch (e) {}
+      }
+    }
+  });
+}
+function closePick() {
+  const sh = document.getElementById("felizPick");
+  if (!sh || sh.hidden) return;
+  const body = document.getElementById("fpBody");
+  if (body) {
+    if (PICK.kind === "adj") PICK.scrollAdj = body.scrollTop;
+    else PICK.scrollAnimal = body.scrollTop;
+  }
+  sh.hidden = true;
+}
+function pickAdj(a) {
+  if (C.my && a !== C.my.adj) {
+    C.my.adj = a;
+    setName();
+    renderIdentity();
+    saveIdentity();
+    SFX.select();
+  }
+  closePick();
+}
+function pickAnimal(a) {
+  if (C.my && a !== C.my.animal) {
+    C.my.animal = a;
+    setName();
+    renderIdentity();
+    saveIdentity();
+    SFX.select();
+  }
+  closePick();
+}
+/* the values themselves are the buttons now (both pickers: phone and
+   desktop pane). The old arrow buttons stay in the DOM, hidden.   */
+[["#cjAdj", "adj"], ["#tabAdj", "adj"], ["#cjAva", "animal"], ["#tabAva", "animal"]].forEach(([sel, kind]) => {
+  const n = $(sel);
+  if (!n) return;
+  n.classList.add("pickable");
+  n.addEventListener("click", () => openPick(kind));
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closePick();
+});
+/* flag switch: translate the identity and re-render everything live,
+   including an open grid (its tiles carry the inflected forms) */
+document.addEventListener("feliz:lang", () => {
+  if (C.my) {
+    C.my.adj = adjToLang(C.my.adj);
+    setName();
+    renderIdentity();
+    saveIdentity();
+  }
+  const sh = document.getElementById("felizPick");
+  if (sh && !sh.hidden && PICK.kind) openPick(PICK.kind);
+});
 
 function startClient(code) {
   C.room = code || "";
@@ -11167,6 +11616,33 @@ function makeSortable(list, onChange) {
     card.addEventListener("pointercancel", up);
   });
 }
+/* ---- 0.5.3: helpers for the minimal player UI ---- */
+/* true/false-style pairs get labelled buttons – localized ON THE
+   PHONE, so a new host sends a two-letter hint ("tf"/"yn") instead
+   of answer texts; an older host sends the texts and they decide. */
+const C_TF_TRUE = ["true", "wahr", "richtig", "correct", "right", "stimmt"];
+const C_TF_FALSE = ["false", "falsch", "wrong", "incorrect", "unwahr", "stimmt nicht"];
+const C_YN_YES = ["yes", "ja", "y"];
+const C_YN_NO = ["no", "nein", "n"];
+function answerLabels(m, mans) {
+  let kind = null;
+  if (m.lbl === "tf" || m.lbl === "yn") kind = m.lbl;
+  else if (Array.isArray(mans) && mans.length === 2) {
+    const a = plainText(mans[0]).trim().toLowerCase();
+    const b = plainText(mans[1]).trim().toLowerCase();
+    if (C_TF_TRUE.includes(a) && C_TF_FALSE.includes(b)) kind = "tf";
+    else if (C_YN_YES.includes(a) && C_YN_NO.includes(b)) kind = "yn";
+  }
+  if (!kind) return null;
+  return kind === "tf" ? [T("True"), T("False")] : [T("Yes"), T("No")];
+}
+/* the phone's question header becomes a short localized hint – the
+   question itself lives on the board                           */
+function setQHint(txt) {
+  const q = $("#cqText");
+  q.classList.add("chint");
+  q.textContent = txt;
+}
 function onServer(m) {
   if (!m || typeof m !== "object") return;
   feedRx(); /* any traffic proves the link is alive */
@@ -11227,7 +11703,25 @@ function onServer(m) {
       const mtype = cType(m.type);
       const mans = Array.isArray(m.ans) ? m.ans : [];
       try {
-        setRich($("#cqText"), m.text); /* v2.16: formatting renders */
+        /* 0.5.3: classic mode – the phone shows NO question, image or
+           answer texts any more. The board carries all of that, and
+           the payload no longer even contains it. A short localized
+           hint tells the kids where to look. Waage mode (below) still
+           renders everything – there the phone IS the question screen. */
+        setQHint(
+          mtype === "info"
+            ? T("Info – watch the board")
+            : mtype === "input"
+              ? T("Watch the board – type your answer!")
+              : mtype === "order"
+                ? T("Drag the cards into the right order!")
+                : T("Watch the board – tap the matching colour!"),
+        );
+        /* compat: a pre-0.5.3 host still sends text/media – show them */
+        if (m.text) {
+          $("#cqText").classList.remove("chint");
+          setRich($("#cqText"), m.text);
+        }
         const img = $("#cqImg");
         if (m.media && m.media.src) {
           img.hidden = false;
@@ -11317,16 +11811,21 @@ function onServer(m) {
           foot.appendChild(okBtn);
           makeSortable(btns);
         } else {
+          /* 0.5.3: pure colour buttons – no answer texts on the phone.
+             The count comes from m.ans: a new host sends an array of
+             empty strings with exactly the right length (an OLD cached
+             client also builds the right number of buttons from it);
+             an old host sends the real texts, which are not shown.  */
+          const cnt = mans.length || (typeof m.nA === "number" && m.nA > 0 ? m.nA : 0);
           btns.className = "abtns";
-          btns.style.gridTemplateColumns = mans.length === 2 ? "1fr" : "1fr 1fr";
+          btns.style.gridTemplateColumns = cnt === 2 ? "1fr" : "1fr 1fr";
           btns.innerHTML = "";
           const SHAPES = ["s-tri", "s-dia", "s-cir", "s-sqr"];
-          mans.forEach((a, i) => {
+          const labels = answerLabels(m, mans); /* Wahr/Falsch · Ja/Nein */
+          for (let i = 0; i < cnt; i++) {
             const b = el("button", "abtn a" + (i + 1));
             b.innerHTML = '<svg><use href="#' + SHAPES[i] + '"/></svg>';
-            const sp = el("span");
-            setRich(sp, a); /* v2.16: formatting renders */
-            b.appendChild(sp);
+            if (labels && labels[i]) b.appendChild(el("span", "atf", labels[i]));
             b.addEventListener("click", () => {
               if (C.answered) return;
               C.answered = true;
@@ -11338,8 +11837,8 @@ function onServer(m) {
               NET.playerSend({ t: "answer", i: C.qi, c: i, ms: performance.now() - C.qT0 });
             });
             btns.appendChild(b);
-          });
-          if (!mans.length) {
+          }
+          if (!cnt) {
             /* v2.22: no answer list and not marked as type-in – show the
                keyboard anyway so the kids can always answer            */
             btns.className = "cinput";
@@ -11535,6 +12034,7 @@ function showWaageQuestion() {
   const mans = Array.isArray(m.ans) ? m.ans : [];
   try {
     setRich($("#cqText"), m.text); /* v2.16: formatting renders */
+    $("#cqText").classList.remove("chint"); /* 0.5.3: a real question text in balance mode – never the small hint style */
     const img = $("#cqImg");
     if (m.media && m.media.src) {
       img.hidden = false;
@@ -11623,7 +12123,7 @@ function showWaageQuestion() {
         const b = el("div", "scard a" + (i + 1));
         b.dataset.idx = i;
         b.innerHTML = '<span class="pos"></span><span class="txt"></span>';
-        setRich(b.querySelector(".txt"), a); /* v2.16: formatting renders */
+        setRich(b.querySelector(".txt"), dispAnswerText(a)); /* 0.5.3: True/False → Wahr/Falsch */
         btns.appendChild(b);
       });
       [...btns.children].forEach((x, i) => {
@@ -11641,6 +12141,10 @@ function showWaageQuestion() {
       foot.appendChild(okBtn);
       makeSortable(btns);
     } else {
+      /* balance mode: the phone IS the question screen – text, image
+         and the REAL answer texts stay (a new host keeps sending them
+         for waage questions on purpose). Only the display language of
+         True/False-style answers changes.                       */
       btns.className = "abtns";
       btns.style.gridTemplateColumns = mans.length === 2 ? "1fr" : "1fr 1fr";
       btns.innerHTML = "";
@@ -11649,7 +12153,7 @@ function showWaageQuestion() {
         const b = el("button", "abtn a" + (i + 1));
         b.innerHTML = '<svg><use href="#' + SHAPES[i] + '"/></svg>';
         const sp = el("span");
-        setRich(sp, a); /* v2.16: formatting renders */
+        setRich(sp, dispAnswerText(a)); /* 0.5.3: True/False → Wahr/Falsch */
         b.appendChild(sp);
         b.addEventListener("click", () => {
           if (C.answered) return;
@@ -11718,6 +12222,7 @@ function ensureColorDots() {
   });
 }
 ensureColorDots();
+pickCSS(); /* 0.5.3: hides the arrows and styles the grid + the hint texts from load on */
 $("#endBtn").addEventListener("click", () => {
   stopRetry();
   stopHB();
@@ -11738,10 +12243,10 @@ $("#endBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/client.js?v=052 -->
+<!-- END js/client.js?v=053 -->
 
     
-<!-- BEGIN js/main.js?v=052 -->
+<!-- BEGIN js/main.js?v=053 -->
 <script  defer>
 "use strict";
 /* CDN fallback – school filters sometimes block jsdelivr */
@@ -11937,7 +12442,7 @@ window.addEventListener("keydown", (e) => {
 })();
 
 </script>
-<!-- END js/main.js?v=052 -->
+<!-- END js/main.js?v=053 -->
 
     <script>
       /* 0.5.1 note: the service worker is what pushes the big transport
