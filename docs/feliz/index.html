@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
       rel="stylesheet" />
     
-<!-- BEGIN css/style.css?v=053 -->
+<!-- BEGIN css/style.css?v=054 -->
 <style>
 * {
   margin: 0;
@@ -3804,7 +3804,7 @@ html {
 }
 
 </style>
-<!-- END css/style.css?v=053 -->
+<!-- END css/style.css?v=054 -->
 
   </head>
   <body>
@@ -4296,7 +4296,7 @@ html {
     <!-- 0.5.1: PeerJS is gone – the room connection now lives in js/net.js
          (MQTT over free public brokers: no library, no account, no key) -->
     
-<!-- BEGIN js/core.js?v=053 -->
+<!-- BEGIN js/core.js?v=054 -->
 <script  defer>
 "use strict";
 /* 0.5.3 – GERMAN NAMES + TRUE/FALSE IN GERMAN:
@@ -6080,10 +6080,10 @@ function avEl(p) {
 }
 
 </script>
-<!-- END js/core.js?v=053 -->
+<!-- END js/core.js?v=054 -->
 
     
-<!-- BEGIN js/net.js?v=053 -->
+<!-- BEGIN js/net.js?v=054 -->
 <script  defer>
 "use strict";
 /* Feliz 0.5.2 – net.js · the new room connection
@@ -6952,10 +6952,10 @@ const NET = (() => {
 if (typeof module !== "undefined" && module.exports) module.exports = NET;
 
 </script>
-<!-- END js/net.js?v=053 -->
+<!-- END js/net.js?v=054 -->
 
     
-<!-- BEGIN js/audio.js?v=053 -->
+<!-- BEGIN js/audio.js?v=054 -->
 <script  defer>
 "use strict";
 
@@ -7069,10 +7069,10 @@ const SFX = (() => {
 ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, () => AudioCore.ensure(), { once: true, capture: true }));
 
 </script>
-<!-- END js/audio.js?v=053 -->
+<!-- END js/audio.js?v=054 -->
 
     
-<!-- BEGIN js/qr.js?v=053 -->
+<!-- BEGIN js/qr.js?v=054 -->
 <script  defer>
 "use strict";
 
@@ -7323,10 +7323,10 @@ const QR = (() => {
 })();
 
 </script>
-<!-- END js/qr.js?v=053 -->
+<!-- END js/qr.js?v=054 -->
 
     
-<!-- BEGIN js/import.js?v=053 -->
+<!-- BEGIN js/import.js?v=054 -->
 <script  defer>
 "use strict";
 
@@ -8204,13 +8204,18 @@ async function handleFile(file) {
 }
 
 </script>
-<!-- END js/import.js?v=053 -->
+<!-- END js/import.js?v=054 -->
 
     
-<!-- BEGIN js/host.js?v=053 -->
+<!-- BEGIN js/host.js?v=054 -->
 <script  defer>
 "use strict";
-/* 0.5.3 – MINIMAL PLAYER PAYLOAD + TRUE/FALSE IN GERMAN:
+/* 0.5.4 – YOUR ANIMALS, SYMBOL-ONLY GRID (most of this lives in
+   core.js + client.js): ANIMALS_DE covers every id of your
+   svg/animals.json, FALLBACK_ANIMALS is your exact 65-animal list,
+   and the phone's animal picker shows symbol circles only – no names,
+   compact. host.js itself only carries the version badge.
+   0.5.3 – MINIMAL PLAYER PAYLOAD + TRUE/FALSE IN GERMAN:
    • The phones never needed the question text, the image or the
      answer texts – the board carries all of that. On a bad school
      link those payloads (embedded spreadsheet images can be six
@@ -8316,11 +8321,11 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
   };
   console.warn("[Feliz] core.js older than host.js – formatting inactive, hard-refresh (Ctrl+F5)");
 }
-console.info("[Feliz] host.js 0.5.3 · minimal player payload (no question/image/answers on the phones) · True/False as Wahr/Falsch on the German board");
+console.info("[Feliz] host.js 0.5.4 · animal grid without names (symbol circles) · 65 animals with German names + genus");
 /* v2.17: visible version badge so "old code still served" is provable */
 if (document.body) {
   const badge = document.createElement("div");
-  badge.textContent = "Feliz 0.5.3";
+  badge.textContent = "Feliz 0.5.4";
   badge.id = "felizVerBadge";
   badge.title = "Zeigt die tatsächlich laufende Version. Fehlt dieses Eckchen nach einem Neuladen, dient der Browser noch eine alte Datei aus dem Cache: hart nachladen (Strg+F5).";
   badge.style.cssText =
@@ -9672,10 +9677,10 @@ $("#podBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/host.js?v=053 -->
+<!-- END js/host.js?v=054 -->
 
     
-<!-- BEGIN js/waage.js?v=053 -->
+<!-- BEGIN js/waage.js?v=054 -->
 <script  defer>
 "use strict";
 
@@ -10262,10 +10267,10 @@ function waageVictory() {
 }
 
 </script>
-<!-- END js/waage.js?v=053 -->
+<!-- END js/waage.js?v=054 -->
 
     
-<!-- BEGIN js/create.js?v=053 -->
+<!-- BEGIN js/create.js?v=054 -->
 <script  defer>
 "use strict";
 
@@ -10606,10 +10611,10 @@ function exportCreateCsv() {
 console.info("[Feliz] create.js v2.23 · editor texts in EN/DE via T()/TT() (core.js) · live language switch");
 
 </script>
-<!-- END js/create.js?v=053 -->
+<!-- END js/create.js?v=054 -->
 
     
-<!-- BEGIN js/library.js?v=053 -->
+<!-- BEGIN js/library.js?v=054 -->
 <script  defer>
 "use strict";
 
@@ -10948,15 +10953,25 @@ function pvQEl(q, idx) {
 console.info("[Feliz] library.js v2.23 · library texts in EN/DE via T()/TT() (core.js) · quiz content never translated");
 
 </script>
-<!-- END js/library.js?v=053 -->
+<!-- END js/library.js?v=054 -->
 
     
-<!-- BEGIN js/client.js?v=053 -->
+<!-- BEGIN js/client.js?v=054 -->
 <script  defer>
 "use strict";
 
 /* =============== client (player device) =============== */
-/* 0.5.3 – LESS DATA, FASTER PICKING, GERMAN NAMES:
+/* 0.5.4 – SYMBOL-ONLY ANIMAL GRID:
+   • the animal picker shows nothing but circles with the animal
+     symbols – no names underneath. The cells shrink from 92 px to
+     56 px, five to six circles fit per phone row and all 65 animals
+     fit into about one and a half screens (before: a multiple of
+     that, because every tile also carried its name).
+   • the name still rides along where it costs no space: as tooltip
+     (mouse) and aria-label (screen reader). The adjective picker
+     keeps its word tiles unchanged – words cannot be shown as
+     symbols.
+   0.5.3 – LESS DATA, FASTER PICKING, GERMAN NAMES:
    • MINIMAL QUESTION PUSH: the phones no longer receive (let alone
      render) the question text, the image or the answer texts – the
      board carries all of that. A quiz question now arrives as the
@@ -11071,7 +11086,7 @@ if (typeof setRich !== "function" || typeof plainText !== "function") {
     if (n) n.textContent = s == null ? "" : String(s);
   };
 }
-console.info("[Feliz] client.js 0.5.3 · minimal player payload · grid picker instead of arrows · German names with correct grammar");
+console.info("[Feliz] client.js 0.5.4 · compact symbol-only animal grid · minimal player payload · German names with correct grammar");
 const C = { room: "", my: null, me: null, pid: "", qi: -1, fbQi: -1, qT0: 0, answered: false, finished: false, retryTO: null, noRetry: false, recTries: 0, hostNet: 0, lastRx: 0, hbInt: null, waageTs: 0, lastJoinAt: 0, welcomeAt: 0, welcomeName: "", readyAt: 0 };
 
 /* v2.22: normalize the question type the SAME way the host does – the
@@ -11159,7 +11174,16 @@ async function loadIdentity() {
   if (saved && saved.animal && /^[a-z0-9_-]+$/i.test(saved.animal)) {
     C.my = { animal: saved.animal, adj: saved.adj || rnd(adjList()), color: COLORS.includes(saved.color) ? saved.color : COLORS[0] };
   } else {
-    C.my = { animal: rnd(animalPool()), adj: rnd(adjList()), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+    const pool = animalPool();
+    if (!pool.length) {
+      /* 0.5.4: pool not there yet – retry once animals.json arrives,
+         never save an identity without an animal                  */
+      loadAnimals().then(() => {
+        if (!C.my) loadIdentity();
+      });
+      return;
+    }
+    C.my = { animal: rnd(pool), adj: rnd(adjList()), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
   }
   /* 0.5.3: a base saved in the OTHER language translates into the
      active one – unknown bases roll a fresh German adjective, so a
@@ -11209,9 +11233,19 @@ function rndOther(arr, cur) {
   while (v === cur && n++ < 8) v = rnd(arr);
   return v;
 }
-/* full random (first visit) */
+/* full random (first visit). 0.5.4: never proposes a nameless animal –
+   if the pool has not arrived yet (slow link, start tab tapped early)
+   there is nothing to pick from, so we wait instead of saving a
+   broken "… Undefined" identity to localStorage                    */
 function propose() {
-  C.my = { animal: rnd(animalPool()), adj: rnd(adjList()), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+  const pool = animalPool();
+  if (!pool.length) {
+    loadAnimals().then(() => {
+      if (!C.my) propose();
+    });
+    return;
+  }
+  C.my = { animal: rnd(pool), adj: rnd(adjList()), color: COLORS[Math.floor(Math.random() * COLORS.length)] };
   setName();
   renderIdentity();
   saveIdentity();
@@ -11231,9 +11265,11 @@ function cycleAnimal(dir) {
 
 /* ---- 0.5.3: the grid picker – tap adjective or animal, choose from
      a raster with every option. One tap instead of stepping through
-     the list with arrows; German names (with ending) right in the
-     tiles. The sheet is built here and styled by injected CSS, so
-     neither style.css nor main.js need to change.                ---- */
+     the list with arrows. Adjective tiles carry the inflected German
+     word; animal tiles (0.5.4) are symbol-only circles – dense, with
+     the name as tooltip/aria-label. The sheet is built here and
+     styled by injected CSS, so neither style.css nor main.js need
+     to change.                                                ---- */
 const PICK = { kind: null, scrollAdj: 0, scrollAnimal: 0 };
 function pickCSS() {
   if (document.getElementById("felizPickCSS")) return;
@@ -11260,13 +11296,20 @@ function pickCSS() {
     "#felizPick .fpClose .ic{width:20px;height:20px;display:block}" +
     "#felizPick .fpBody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px}" +
     "#felizPick .fpAdj{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}" +
-    "#felizPick .fpAni{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}" +
+    /* 0.5.4: symbols only – no names under the animals, so the cells
+       shrink from 92 px to 56 px: five to six circles per phone row */
+    "#felizPick .fpAni{grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}" +
     "#felizPick .fptile{border:0;border-radius:12px;padding:10px 8px;font:600 13px/1.25 Outfit,sans-serif;background:#2c2c2c;color:#f2f1ec;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:46px}" +
     "#felizPick .fptile:active{transform:translateY(1px);background:#333}" +
     "#felizPick .fptile.sel{background:#43222d;box-shadow:inset 0 0 0 2px #e21b3c}" +
-    "#felizPick .fpav{width:44px;height:44px;border-radius:12px;background:#f2f1ec;overflow:hidden;flex:0 0 auto}" +
+    /* 0.5.4: the animal tile is nothing but its circle – the button
+       itself stays invisible and is only the bigger tap area        */
+    "#felizPick .fptile.ani{padding:2px;min-height:0;gap:0;background:transparent}" +
+    "#felizPick .fptile.ani:active{transform:scale(.92);background:transparent}" +
+    "#felizPick .fptile.ani.sel{background:rgba(226,27,60,.16);box-shadow:none;border-radius:16px}" +
+    "#felizPick .fpav{width:48px;height:48px;border-radius:50%;background:#f2f1ec;overflow:hidden;flex:0 0 auto;max-width:100%}" +
+    "#felizPick .fptile.ani.sel .fpav{box-shadow:0 0 0 3px #e21b3c}" +
     "#felizPick .fpav svg{width:100%;height:100%;display:block}" +
-    "#felizPick .fpname{font-size:11px;text-align:center;font-weight:600;line-height:1.2}" +
     "#felizPick .fpempty{grid-column:1/-1;text-align:center;opacity:.7;font-size:13px;padding:12px}" +
     /* 0.5.3: hint line on the phone's question screen + Wahr/Falsch labels */
     "#cqText.chint{font-size:clamp(15px,4.2vw,22px);font-weight:600;opacity:.9;line-height:1.3}" +
@@ -11293,6 +11336,13 @@ function pickSheet() {
   return sh;
 }
 function openPick(kind) {
+  /* 0.5.4: the animal grid needs the pool – if animals.json has not
+     arrived yet (first tap on a slow link), load it and open after;
+     proposing a random animal without a pool produced "… Undefined" */
+  if (!AV.list) {
+    loadAnimals().then(() => openPick(kind));
+    return;
+  }
   if (!C.my) propose();
   if (!C.my) return;
   const sh = pickSheet();
@@ -11318,11 +11368,16 @@ function openPick(kind) {
     pool.forEach((a) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "fptile" + (a === C.my.animal ? " sel" : "");
+      b.className = "fptile ani" + (a === C.my.animal ? " sel" : "");
+      /* 0.5.4: no name under the symbol – the circles get dense.
+         The German name still travels along invisibly: tooltip for
+         mouse users, aria-label for screen readers.               */
+      const lbl = animalLabel(a);
+      b.title = lbl;
+      b.setAttribute("aria-label", lbl);
       const av = el("span", "pav fpav");
       setAvatar(av, a);
       b.appendChild(av);
-      b.appendChild(el("span", "fpname", animalLabel(a)));
       b.addEventListener("click", () => pickAnimal(a));
       body.appendChild(b);
     });
@@ -12243,10 +12298,10 @@ $("#endBtn").addEventListener("click", () => {
 });
 
 </script>
-<!-- END js/client.js?v=053 -->
+<!-- END js/client.js?v=054 -->
 
     
-<!-- BEGIN js/main.js?v=053 -->
+<!-- BEGIN js/main.js?v=054 -->
 <script  defer>
 "use strict";
 /* CDN fallback – school filters sometimes block jsdelivr */
@@ -12442,7 +12497,7 @@ window.addEventListener("keydown", (e) => {
 })();
 
 </script>
-<!-- END js/main.js?v=053 -->
+<!-- END js/main.js?v=054 -->
 
     <script>
       /* 0.5.1 note: the service worker is what pushes the big transport
