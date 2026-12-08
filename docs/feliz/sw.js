@@ -1,4 +1,4 @@
-/* Feliz service worker – 0.5.3
+/* Feliz service worker – 0.5.4
    Why: "vereinzelt können manche nicht beitreten" had one ugly cause that
    no amount of retry logic can fix: a device still running an OLD mix of
    files (browser cache). GitHub Pages serves everything with a 10-minute
@@ -12,7 +12,8 @@
    NEVER join a new room. The service worker is what moves every device
    onto the new set on its next visit. 0.5.2 pushed the login-storm fix
    the same way; 0.5.3 pushes the minimal player payload, the grid
-   picker and the German names.
+   picker and the German names; 0.5.4 pushes the symbol-only animal
+   grid and the new 65-animal list.
 
    This worker guarantees, from its first install on:
    • index.html: always fresh from the network when online (offline: the
@@ -28,7 +29,7 @@
    WebSockets (the MQTT broker connections) never pass through a service
    worker – they work exactly as before.                            */
 
-const SW_CACHE = "feliz-v053";
+const SW_CACHE = "feliz-v054";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
