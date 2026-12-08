@@ -23,7 +23,7 @@ Patch-Notes
 
 2.2.5 tweaked the touch controls. Made the onscreen keyboard a floating widget. Added an option menu by clicking on the noChalk Logo. There you can set the touch pan speed, the box buttons size and the onscreen keyboard size. 
 
-feliz 0.5.2 further trying to fix the login issues for some users
+feliz 0.5.3 fixed the login issues for some users
 
 pse 0.35 tweaked navigation. added solvation examples. tweaked polar bonds visualization.
 
