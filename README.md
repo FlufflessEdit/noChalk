@@ -21,6 +21,8 @@ Works best with the Chrome Webbrowser!
 -----------------------------------------------------------------------------------------
 Patch-Notes
 
+kritzelkoenig 0.0.1 added a new game called kritzelkoenig und nochalk.ch/kritzelkoenig
+
 pse 0.4.0 added englisch language. Added different PSE styles. Added valency mode, via lego like blocks. Added first 3 periods as example.
 
 2.2.5 tweaked the touch controls. Made the onscreen keyboard a floating widget. Added an option menu by clicking on the noChalk Logo. There you can set the touch pan speed, the box buttons size and the onscreen keyboard size. 
