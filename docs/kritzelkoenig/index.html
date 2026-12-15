@@ -92,6 +92,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
   cursor:pointer;pointer-events:auto;touch-action:none;transition:opacity .25s ease}
 .wordCover svg{width:18px;height:18px}
 
+/* Wortwahl: drei verdeckte Karten (1/2/3 Gewichte) */
+.wordChoices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+.choiceCard{display:flex;align-items:center;justify-content:center;gap:3px;min-width:96px;
+  padding:14px 16px;border-radius:12px;background:var(--panel2);border:2px dashed var(--ch);
+  color:var(--ink2);cursor:pointer;touch-action:none;transition:transform .15s,color .15s}
+.choiceCard:hover{color:var(--ink);transform:translateY(-2px)}
+.choiceCard svg{width:16px;height:16px}
+
 /* ---------- Toolbar (Feliz floating) ---------- */
 .toolbar{position:relative}
 .toolbarInner{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
@@ -186,6 +194,8 @@ input[type=range]{accent-color:var(--ink);width:150px}
   .turnBox{font-size:.68rem}
   input[type=range]{width:130px}
   .toast{top:108px}
+  .choiceCard{min-width:82px;padding:11px 12px}
+  .choiceCard svg{width:14px;height:14px}
 }
 </style>
 </head>
@@ -225,6 +235,7 @@ input[type=range]{accent-color:var(--ink);width:150px}
     <div class="tsub" data-i18n="seconds">Sekunden</div>
   </div>
   <div class="wordWrap">
+    <div class="wordChoices hidden" id="wordChoices"></div>
     <div class="wordText" id="wordText">&mdash;</div>
     <div class="wordCover" id="wordCover" data-i18n-title="coverTitle" role="button" aria-label="Wort aufdecken">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -259,13 +270,6 @@ input[type=range]{accent-color:var(--ink);width:150px}
       </div>
       <div class="optRow"><span class="optLabel" data-i18n="settingsTime">Zeit pro Wort (Sekunden)</span>
         <div class="stepper"><button id="timeMinus">&minus;</button><span class="stVal" id="timeVal">30</span><button id="timePlus">+</button></div>
-      </div>
-      <div class="optRow"><span class="optLabel" data-i18n="difficulty">Schwierigkeit</span>
-        <div class="seg" id="diffSeg">
-          <button data-diff="easy" data-i18n="easy">Leicht</button>
-          <button data-diff="medium" data-i18n="medium">Mittel</button>
-          <button data-diff="hard" data-i18n="hard">Schwer</button>
-        </div>
       </div>
       <div class="optRow"><span class="optLabel" data-i18n="penSize">Stiftdicke</span>
         <div class="rangeCtl"><input type="range" id="penRange" min="1" max="30" step="1"><span class="optVal" id="penVal">4</span></div>
@@ -313,18 +317,19 @@ const VERSION='0.0.1';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const RING_C=2*Math.PI*38;
+const GRACE_MS=5000; /* timer starts 5 s after the reveal – or on release */
 
 /* ================= Wortschatz ================= */
 const WORDS={
 de:{
- easy:['Apfel','Fußballfeld','Fußball','Banane','Birne','Kirsche','Erdbeere','Zitrone','Ananas','Wassermelone','Traube','Karotte','Kartoffel','Pilz','Sonnenblume','Kaktus','Baum','Blume','Blatt','Herz','Stern','Sonne','Mond','Wolke','Regen','Schnee','Blitz','Regenbogen','Berg','Hügel','See','Fluss','Insel','Vulkan','Wald','Wiese','Haus','Kirche','Zelt','Brücke','Zaun','Turm','Brunnen','Fenster','Tür','Tisch','Stuhl','Bett','Sofa','Lampe','Fernseher','Telefon','Uhr','Spiegel','Buch','Bleistift','Schere','Hammer','Säge','Schlüssel','Brille','Regenschirm','Tasse','Flasche','Pfanne','Luftballon','Kerze','Kuchen','Eis','Pizza','Brezel','Hund','Katze','Maus','Vogel','Fisch','Kuh','Pferd','Schwein','Schaf','Ziege','Ente','Huhn','Frosch','Schmetterling','Biene','Ameise','Spinne','Schnecke','Schildkröte','Elefant','Giraffe','Löwe','Eisbär','Pinguin','Wal','Hai','Fahrrad','Auto','Bus','Zug','Flugzeug','Hubschrauber','Boot','Schiff','Rakete','Skateboard','Schneemann','Drachen','Sandburg','Leiter','Besen','Anker','Schaufel','Eimer','Krone','Schwert','Roboter'],
- medium:['Schulhof','Kontinent','Lehrer','Direktor','Hausmeister','Nachbar','Zwillinge','Großeltern','Baby','Feuerwehrmann','Polizist','Zahnarzt','Tierarzt','Bauer','Jäger','Koch','Kellner','Briefträger','Müllmann','Frisör','Bibliothek','Schwimmbad','Spielplatz','Zoo','Bauernhof','Supermarkt','Bäckerei','Metzgerei','Apotheke','Krankenhaus','Flughafen','Bahnhof','Museum','Kino','Theater','Zirkus','Jahrmarkt','Kantine','Turnhalle','Klassenzimmer','Pausenbrot','Hausaufgaben','Zeugnis','Schulbus','Klassenfahrt','Sportfest','Hauptstadt','Dorf','Vorstadt','Regenwald','Nordpol','Äquator','Zeitzone','Grenze','Ferien','Urlaub','Ausflug','Wanderung','Picknick','Geburtstag','Hochzeit','Weihnachten','Ostern','Silvester','Karneval','Blasorchester','Chor','Feueralarm','Stau','Baustelle','Müllabfuhr','Rettungswagen'],
- hard:['Angst','Weltreise','Hoffnung','Freiheit','Glück','Liebe','Freundschaft','Eifersucht','Neid','Stolz','Mut','Feigheit','Geduld','Faulheit','Ehrgeiz','Geheimnis','Lüge','Wahrheit','Vertrauen','Verrat','Gerechtigkeit','Frieden','Macht','Erfolg','Misserfolg','Ruhm','Reichtum','Armut','Hunger','Durst','Müdigkeit','Traum','Albtraum','Erinnerung','Vergessenheit','Sehnsucht','Nostalgie','Langeweile','Überraschung','Zeit','Ewigkeit','Unendlichkeit','Zufall','Schicksal','Karma','Gewissen','Idee','Fantasie','Inspiration','Kreativität','Weisheit','Ironie','Humor','Stille','Chaos','Ordnung','Zukunft','Vergangenheit','Schönheit']
+ easy:['Apfel','Banane','Birne','Kirsche','Erdbeere','Zitrone','Ananas','Wassermelone','Weintraube','Karotte','Kartoffel','Pilz','Brot','Käse','Sonnenblume','Kaktus','Baum','Blume','Blatt','Herz','Stern','Sonne','Mond','Wolke','Regenbogen','Schneemann','Schneeflocke','Haus','Kirche','Zelt','Brücke','Zaun','Turm','Brunnen','Leuchtturm','Fenster','Tür','Tisch','Stuhl','Bett','Sofa','Lampe','Fernseher','Telefon','Uhr','Spiegel','Buch','Bleistift','Schere','Hammer','Säge','Schlüssel','Brille','Regenschirm','Tasse','Flasche','Pfanne','Topf','Luftballon','Kerze','Kuchen','Eis','Pizza','Brezel','Hund','Katze','Maus','Vogel','Fisch','Kuh','Pferd','Schwein','Schaf','Ziege','Ente','Huhn','Frosch','Schmetterling','Biene','Ameise','Spinne','Schnecke','Schildkröte','Elefant','Giraffe','Löwe','Eisbär','Pinguin','Wal','Hai','Krake','Fahrrad','Auto','Bus','Zug','Flugzeug','Hubschrauber','Boot','Schiff','Rakete','Skateboard','Roller','Traktor','Feuerwehrauto','Rettungswagen','Drachen','Sandburg','Leiter','Besen','Anker','Schaufel','Eimer','Krone','Schwert','Roboter','Gitarre','Trommel','Klavier','Basketball','Fußball','Teddybär','Rucksack','Koffer','Kamera','Windmühle','Vogelhaus','Hut','Schal','Handschuh'],
+ medium:['Schule','Schulhof','Klassenzimmer','Turnhalle','Kantine','Klassenfahrt','Sportfest','Schulbus','Zeugnis','Hausaufgaben','Bibliothek','Schwimmbad','Spielplatz','Eisbahn','Kletterpark','Zoo','Bauernhof','Supermarkt','Bäckerei','Metzgerei','Apotheke','Krankenhaus','Arztpraxis','Flughafen','Bahnhof','Parkhaus','Feuerwache','Polizeiwache','Museum','Kino','Theater','Zirkus','Jahrmarkt','Wolkenkratzer','Wüste','Dschungel','Regenwald','Wald','Berg','See','Fluss','Insel','Vulkan','Wasserfall','Strand','Hafen','Nordpol','Kontinent','Hauptstadt','Dorf','Lehrer','Direktor','Hausmeister','Nachbar','Zwillinge','Großeltern','Baby','Feuerwehrmann','Polizist','Zahnarzt','Tierarzt','Bauer','Jäger','Koch','Kellner','Briefträger','Müllmann','Frisör','Kapitän','Pilot','Clown','Zauberer','Ritter','Pirat','Geburtstag','Hochzeit','Weihnachten','Ostern','Silvester','Karneval','Ferien','Urlaub','Ausflug','Wanderung','Picknick','Blasorchester','Chor','Feueralarm','Stau','Baustelle','Müllabfuhr'],
+ hard:['Angst','Weltreise','Abseits','Hoffnung','Freiheit','Glück','Liebe','Freundschaft','Eifersucht','Neid','Stolz','Mut','Feigheit','Geduld','Faulheit','Ehrgeiz','Geheimnis','Lüge','Wahrheit','Vertrauen','Verrat','Gerechtigkeit','Frieden','Macht','Erfolg','Misserfolg','Ruhm','Reichtum','Armut','Hunger','Durst','Müdigkeit','Traum','Albtraum','Erinnerung','Vergessenheit','Sehnsucht','Nostalgie','Langeweile','Überraschung','Zeit','Ewigkeit','Unendlichkeit','Zufall','Schicksal','Karma','Gewissen','Idee','Fantasie','Inspiration','Kreativität','Weisheit','Ironie','Humor','Stille','Chaos','Ordnung','Zukunft','Vergangenheit','Schönheit','Äquator','Grenze','Demokratie','Klimawandel','Schuld','Pech']
 },
 en:{
- easy:['Apple','Soccer field','Football','Banana','Pear','Cherry','Strawberry','Lemon','Pineapple','Watermelon','Grapes','Carrot','Potato','Mushroom','Sunflower','Cactus','Tree','Flower','Leaf','Heart','Star','Sun','Moon','Cloud','Rain','Snow','Lightning','Rainbow','Mountain','Hill','Lake','River','Island','Volcano','Forest','Meadow','House','Church','Tent','Bridge','Fence','Tower','Well','Window','Door','Table','Chair','Bed','Sofa','Lamp','Television','Telephone','Clock','Mirror','Book','Pencil','Scissors','Hammer','Saw','Key','Glasses','Umbrella','Cup','Bottle','Pan','Balloon','Candle','Cake','Ice cream','Pizza','Pretzel','Dog','Cat','Mouse','Bird','Fish','Cow','Horse','Pig','Sheep','Goat','Duck','Chicken','Frog','Butterfly','Bee','Ant','Spider','Snail','Turtle','Elephant','Giraffe','Lion','Polar bear','Penguin','Whale','Shark','Bicycle','Car','Bus','Train','Airplane','Helicopter','Boat','Ship','Rocket','Skateboard','Snowman','Kite','Sandcastle','Ladder','Broom','Anchor','Shovel','Bucket','Crown','Sword','Robot'],
- medium:['Schoolyard','Continent','Teacher','Principal','Janitor','Neighbor','Twins','Grandparents','Baby','Firefighter','Police officer','Dentist','Veterinarian','Farmer','Hunter','Chef','Waiter','Mail carrier','Garbage collector','Hairdresser','Library','Swimming pool','Playground','Zoo','Farm','Supermarket','Bakery','Butcher shop','Pharmacy','Hospital','Airport','Train station','Museum','Cinema','Theater','Circus','Funfair','Cafeteria','Gym','Classroom','Packed lunch','Homework','Report card','School bus','Field trip','Sports day','Capital','Village','Suburb','Rainforest','Desert','North Pole','Equator','Border','Vacation','Excursion','Hike','Picnic','Birthday','Wedding','Christmas','Easter',"New Year's Eve",'Carnival','Marching band','Choir','Fire alarm','Traffic jam','Construction site','Ambulance'],
- hard:['Fear','World trip','Hope','Freedom','Happiness','Love','Friendship','Jealousy','Envy','Pride','Courage','Cowardice','Patience','Laziness','Ambition','Secret','Lie','Truth','Trust','Betrayal','Justice','Peace','Power','Success','Failure','Fame','Wealth','Poverty','Hunger','Thirst','Tiredness','Dream','Nightmare','Memory','Oblivion','Longing','Nostalgia','Boredom','Surprise','Time','Eternity','Infinity','Coincidence','Fate','Karma','Conscience','Idea','Imagination','Inspiration','Creativity','Wisdom','Irony','Humor','Silence','Chaos','Order','Future','Past','Beauty']
+ easy:['Apple','Banana','Pear','Cherry','Strawberry','Lemon','Pineapple','Watermelon','Grape','Carrot','Potato','Mushroom','Bread','Cheese','Sunflower','Cactus','Tree','Flower','Leaf','Heart','Star','Sun','Moon','Cloud','Rainbow','Snowman','Snowflake','House','Church','Tent','Bridge','Fence','Tower','Well','Lighthouse','Window','Door','Table','Chair','Bed','Sofa','Lamp','Television','Telephone','Clock','Mirror','Book','Pencil','Scissors','Hammer','Saw','Key','Glasses','Umbrella','Cup','Bottle','Pan','Pot','Balloon','Candle','Cake','Ice cream','Pizza','Pretzel','Dog','Cat','Mouse','Bird','Fish','Cow','Horse','Pig','Sheep','Goat','Duck','Chicken','Frog','Butterfly','Bee','Ant','Spider','Snail','Turtle','Elephant','Giraffe','Lion','Polar bear','Penguin','Whale','Shark','Octopus','Bicycle','Car','Bus','Train','Airplane','Helicopter','Boat','Ship','Rocket','Skateboard','Scooter','Tractor','Fire truck','Ambulance','Kite','Sandcastle','Ladder','Broom','Anchor','Shovel','Bucket','Crown','Sword','Robot','Guitar','Drum','Piano','Basketball','Soccer ball','Teddy bear','Backpack','Suitcase','Camera','Windmill','Birdhouse','Hat','Scarf','Gloves'],
+ medium:['School','Schoolyard','Classroom','Gym','Cafeteria','Field trip','Sports day','School bus','Report card','Homework','Library','Swimming pool','Playground','Ice rink','Climbing park','Zoo','Farm','Supermarket','Bakery','Butcher shop','Pharmacy','Hospital',"Doctor's office",'Airport','Train station','Parking garage','Fire station','Police station','Museum','Cinema','Theater','Circus','Funfair','Skyscraper','Desert','Jungle','Rainforest','Forest','Mountain','Lake','River','Island','Volcano','Waterfall','Beach','Harbor','North Pole','Continent','Capital','Village','Teacher','Principal','Janitor','Neighbor','Twins','Grandparents','Baby','Firefighter','Police officer','Dentist','Veterinarian','Farmer','Hunter','Chef','Waiter','Mail carrier','Garbage collector','Hairdresser','Captain','Pilot','Clown','Magician','Knight','Pirate','Birthday','Wedding','Christmas','Easter',"New Year's Eve",'Carnival','Vacation','Excursion','Hike','Picnic','Marching band','Choir','Fire alarm','Traffic jam','Construction site'],
+ hard:['Fear','World trip','Offside','Hope','Freedom','Happiness','Love','Friendship','Jealousy','Envy','Pride','Courage','Cowardice','Patience','Laziness','Ambition','Secret','Lie','Truth','Trust','Betrayal','Justice','Peace','Power','Success','Failure','Fame','Wealth','Poverty','Hunger','Thirst','Tiredness','Dream','Nightmare','Memory','Oblivion','Longing','Nostalgia','Boredom','Surprise','Time','Eternity','Infinity','Coincidence','Fate','Karma','Conscience','Idea','Imagination','Inspiration','Creativity','Wisdom','Irony','Humor','Silence','Chaos','Order','Future','Past','Beauty','Equator','Border','Democracy','Climate change','Guilt','Bad luck']
 }
 };
 
@@ -338,29 +343,32 @@ de:{
  penSize:'Stiftdicke', wordFont:'Schriftgröße des Wortes', coverTrans:'Transparenz der Abdeckung',
  resetScores:'Punkte zurücksetzen', scoresReset:'Punkte zurückgesetzt.',
  seconds:'Sekunden',
- timeUpToast:'Zeit abgelaufen – Haken für einen Punkt, X für keinen.',
- pointFor:'+1 Punkt für {t}!', noPointFor:'Kein Punkt. Nächstes Team: {t}',
+ timeUpToast:'Zeit abgelaufen – Haken für Punkte, X für keine.',
+ pointFor:'+{p} Punkte für {t}!', noPointFor:'Kein Punkt. Nächstes Team: {t}',
  turnOf:'Am Zug: {t}', team:'Team',
  start:'Spiel starten',
- startHint:'Ein Team zeichnet, das eigene Team rät. Halte die Abdeckung gedrückt, um das Wort zu sehen – nur die Person an der Tafel darf ablesen. Der Timer startet mit dem ersten Aufdecken.',
+ startHint:'Drei verdeckte Karten warten: 1 Gewicht = leicht, 2 = mittel, 3 = schwer. Drücke eine an – die anderen beiden verschwinden. Halte die Abdeckung gedrückt, um dein Wort zu lesen; der Timer startet fünf Sekunden nach dem Aufdecken oder schon beim Loslassen. Punkte: leicht 100, mittel 120, schwer 150.',
  coverTitle:'Abdeckung – gedrückt halten zum Aufdecken',
- checkTitle:'Richtig geraten (+1 Punkt)', crossTitle:'Nicht geraten (kein Punkt)',
+ checkTitle:'Richtig geraten: +100 / +120 / +150 Punkte', crossTitle:'Nicht geraten (keine Punkte)',
  helpBody:`<h3>Spielprinzip</h3>
 <p>Ein Spieler des aktiven Teams geht an die Tafel, wirft einen Blick auf das Wort und zeichnet es mit weißem Stift (kein Radierer). Das eigene Team rät das Wort.</p>
+<h3>Wortwahl</h3>
+<ul><li>Jede Runde beginnt mit drei verdeckten Karten: 1 Gewicht = leicht, 2 Gewichte = mittel, 3 Gewichte = schwer.</li>
+<li>Drücke eine Karte an, um sie zu wählen – die anderen beiden verschwinden sofort und die Runde beginnt.</li>
+<li><b>Leicht</b>: konkrete Objekte (Banane, Tasse, Fußball) – 100 Punkte.</li>
+<li><b>Mittel</b>: Orte und Szenen (Schwimmbad, Schule, Flughafen) – 120 Punkte.</li>
+<li><b>Schwer</b>: komplexe Konzepte (Weltreise, Abseits) – 150 Punkte.</li></ul>
 <h3>Wort &amp; Abdeckung</h3>
 <ul><li>Die Abdeckung ist immer undurchsichtig. <b>Gedrückt halten</b> deckt das Wort vorübergehend auf, loslassen deckt es wieder ab.</li>
 <li>Die Option „Transparenz der Abdeckung“ steuert, wie transparent die Abdeckung beim Halten wird (Standard: 70 % opak). So bleibt das Wort aus der Distanz schwer lesbar – nur die Person an der Tafel kann es erkennen.</li></ul>
 <h3>Runde &amp; Punkte</h3>
-<ul><li>Der Timer startet erst mit dem ersten Aufdecken der Runde.</li>
-<li>Wird das Wort rechtzeitig erraten, den grünen Haken drücken: +1 Punkt.</li>
-<li>Nach Ablauf der Zeit erscheint zusätzlich das rote X: Haken = Punkt, X = kein Punkt.</li>
-<li>In beiden Fällen wird gelöscht, ein neues Wort erscheint und das nächste Team ist am Zug.</li></ul>
-<h3>Schwierigkeit</h3>
-<ul><li><b>Leicht:</b> direkt zeichenbar, z. B. Apfel oder Fußballfeld.</li>
-<li><b>Mittel:</b> nicht direkt zeichenbar, z. B. Schulhof, Kontinent oder Lehrer.</li>
-<li><b>Schwer:</b> abstrakt, z. B. Angst oder Weltreise.</li></ul>
+<ul><li>Der Timer startet fünf Sekunden nach dem Aufdecken – oder früher, sobald die Abdeckung losgelassen wird.</li>
+<li>Während das Wort aufgedeckt ist, kann nicht gezeichnet werden.</li>
+<li>Wird das Wort rechtzeitig erraten, den grünen Haken drücken – die Punkte richten sich nach der gewählten Karte (100 / 120 / 150).</li>
+<li>Nach Ablauf der Zeit ertönt ein Klingeln und das rote X erscheint: Haken = Punkte, X = keine.</li>
+<li>In beiden Fällen wird gelöscht, drei neue Karten erscheinen und das nächste Team ist am Zug.</li></ul>
 <h3>Optionen</h3>
-<p>Anzahl Teams, Zeit pro Wort, Schwierigkeit, Stiftdicke, Schriftgröße des Wortes, Transparenz der Abdeckung sowie Punkte zurücksetzen.</p>
+<p>Anzahl Teams, Zeit pro Wort, Stiftdicke, Schriftgröße des Wortes, Transparenz der Abdeckung sowie Punkte zurücksetzen.</p>
 <h3>Sonstiges</h3>
 <ul><li>Flaggen-Button: Wechsel zwischen Deutsch und English.</li>
 <li>Vollbild-Button: ideal für Tafel oder Beamer. Beim Wechsel des Tabs wird das Vollbild automatisch beendet.</li>
@@ -374,29 +382,36 @@ en:{
  penSize:'Pen thickness', wordFont:'Word font size', coverTrans:'Cover transparency',
  resetScores:'Reset scores', scoresReset:'Scores reset.',
  seconds:'seconds',
- timeUpToast:"Time's up – check mark for a point, X for none.",
- pointFor:'+1 point for {t}!', noPointFor:'No point. Next team: {t}',
+ timeUpToast:"Time's up – check mark for points, X for none.",
+ pointFor:'{p} points for {t}!', noPointFor:'No point. Next team: {t}',
  turnOf:'Turn: {t}', team:'Team',
  start:'Start game',
- startHint:'One team draws, their own team guesses. Press and hold the cover to see the word – only the person at the board may read it. The timer starts with the first reveal.',
+ startHint:'Three covered cards are waiting: 1 weight = easy, 2 = medium, 3 = hard. Press one – the other two disappear. Press and hold the cover to read your word; the timer starts five seconds after the reveal or as soon as the cover is released. Points: easy 100, medium 120, hard 150.',
  coverTitle:'Cover – press and hold to reveal',
- checkTitle:'Guessed correctly (+1 point)', crossTitle:'Not guessed (no point)',
+ checkTitle:'Guessed correctly: +100 / +120 / +150 points', crossTitle:'Not guessed (no points)',
  helpBody:`<h3>How to play</h3>
 <p>One player of the active team goes to the board, peeks at the word and draws it with a white pen (no eraser). Their own team guesses the word.</p>
+<h3>Word choice</h3>
+<ul><li>Each round starts with three covered cards: 1 weight = easy, 2 weights = medium, 3 weights = hard.</li>
+<li>Press a card to pick it – the other two disappear immediately and the round begins.</li>
+<li><b>Easy</b>: concrete objects (banana, cup, soccer ball) – 100 points.</li>
+<li><b>Medium</b>: places and scenes (swimming pool, school, airport) – 120 points.</li>
+<li><b>Hard</b>: complex concepts (world trip, offside) – 150 points.</li></ul>
 <h3>Word &amp; cover</h3>
 <ul><li>The cover is always opaque. <b>Press and hold</b> it to reveal the word temporarily; release to cover it again.</li>
 <li>The "Cover transparency" option controls how transparent the cover becomes while held (default: 70% opaque). This keeps the word hard to read from a distance – only the person at the board can recognize it.</li></ul>
 <h3>Rounds &amp; points</h3>
-<ul><li>The timer only starts with the first reveal of the round.</li>
-<li>If the word is guessed in time, press the green check mark: +1 point.</li>
-<li>Once time is up, a red X appears next to it: check mark = point, X = no point.</li>
-<li>In both cases the drawing is cleared, a new word appears and the next team takes its turn.</li></ul>
+<ul><li>The timer starts five seconds after the reveal – or earlier, as soon as the cover is released.</li>
+<li>While the word is revealed, drawing is disabled.</li>
+<li>If the word is guessed in time, press the green check mark – points depend on the chosen card (100 / 120 / 150).</li>
+<li>Once time is up, a bell rings and a red X appears: check mark = points, X = none.</li>
+<li>In both cases the drawing is cleared, three new cards appear and the next team takes its turn.</li></ul>
 <h3>Difficulty</h3>
-<ul><li><b>Easy:</b> directly drawable, e.g. apple or soccer field.</li>
-<li><b>Medium:</b> not directly drawable, e.g. schoolyard, continent or teacher.</li>
-<li><b>Hard:</b> abstract, e.g. fear or world trip.</li></ul>
+<ul><li><b>Easy:</b> concrete objects, e.g. banana, cup or soccer ball.</li>
+<li><b>Medium:</b> places and scenes, e.g. swimming pool, school or airport.</li>
+<li><b>Hard:</b> complex concepts, e.g. world trip or offside.</li></ul>
 <h3>Options</h3>
-<p>Number of teams, time per word, difficulty, pen thickness, word font size, cover transparency and resetting scores.</p>
+<p>Number of teams, time per word, pen thickness, word font size, cover transparency and resetting scores.</p>
 <h3>Misc</h3>
 <ul><li>Flag button: switch between German and English.</li>
 <li>Fullscreen button: ideal for a board or projector. Switching the browser tab automatically exits fullscreen.</li>
@@ -406,7 +421,7 @@ en:{
 
 /* ================= Zustand ================= */
 const LS_KEY='kritzelduell_v2';
-const DEFAULTS={lang:'de',teams:2,time:30,difficulty:'medium',pen:4,wordFont:16,coverT:30};
+const DEFAULTS={lang:'de',teams:2,time:30,pen:4,wordFont:16,coverT:30};
 const TEAM_COLORS=['#e21b3c','#1368ce','#ffa602','#26890c','#8fce6e','#e8506a','#b3b3b3','#979797'];
 let S={...DEFAULTS};
 let scores=[0,0];
@@ -415,9 +430,9 @@ let started=false;
 let currentWord='';
 let holding=false;
 let timerStarted=false;
-let lastWord='';
-let roundActive=false, roundExpired=false, roundMs=30000, roundEndsAt=0, rafId=0;
-const bags={};
+let picked=false, currentDiff='', choices={};
+let roundActive=false, roundExpired=false, roundMs=30000, roundEndsAt=0, rafId=0, graceTimer=0;
+const bags={}, lastWords={};
 
 function loadState(){
   try{
@@ -440,7 +455,6 @@ function sanitize(){
   S.pen=clamp(parseInt(S.pen,10)||4,1,30);
   S.wordFont=clamp(parseInt(S.wordFont,10)||16,10,60);
   S.coverT=clamp(parseInt(S.coverT,10)||30,0,100);
-  if(!['easy','medium','hard'].includes(S.difficulty)) S.difficulty='medium';
   if(S.lang!=='de'&&S.lang!=='en') S.lang='de';
   if(!Array.isArray(scores)) scores=[];
   while(scores.length<S.teams) scores.push(0);
@@ -464,6 +478,8 @@ function applyI18n(){
   renderTeams();
   updateTurnUI();
   applyWordUI();
+  renderChoices();
+  setPickedUI();
   updateFsBtn();
 }
 function renderFlags(){
@@ -479,19 +495,52 @@ function shuffle(a){
   }
   return a;
 }
-function pickWord(){
-  const key=S.lang+'_'+S.difficulty;
+function pickWord(diff){
+  const key=S.lang+'_'+diff;
   let bag=bags[key];
   if(!bag||!bag.length){
-    bag=shuffle(WORDS[S.lang][S.difficulty].slice());
-    if(bag.length>1 && bag[bag.length-1]===lastWord){
+    bag=shuffle(WORDS[S.lang][diff].slice());
+    if(bag.length>1&&bag[bag.length-1]===lastWords[key]){
       [bag[bag.length-1],bag[bag.length-2]]=[bag[bag.length-2],bag[bag.length-1]];
     }
     bags[key]=bag;
   }
   const w=bag.pop();
-  lastWord=w;
+  lastWords[key]=w;
   return w;
+}
+
+/* ================= Wortwahl: drei verdeckte Karten ================= */
+const POINTS={easy:100,medium:120,hard:150};
+const WEIGHT_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.6" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 7.6 5.9 18.9a1.8 1.8 0 0 0 1.7 2.4h8.8a1.8 1.8 0 0 0 1.7-2.4L14.4 7.6Z" fill="currentColor"/></svg>';
+function renderChoices(){
+  const box=$('wordChoices');
+  box.innerHTML='';
+  ['easy','medium','hard'].forEach(d=>{
+    const b=document.createElement('div');
+    b.className='choiceCard';
+    b.dataset.diff=d;
+    b.title=t(d);
+    b.setAttribute('role','button');
+    b.setAttribute('aria-label',t(d));
+    b.tabIndex=0;
+    const n=d==='easy'?1:d==='medium'?2:3;
+    for(let i=0;i<n;i++) b.insertAdjacentHTML('beforeend',WEIGHT_SVG);
+    box.appendChild(b);
+  });
+}
+function setPickedUI(){
+  const showCards=roundActive&&!picked;
+  $('wordChoices').classList.toggle('hidden',!showCards);
+  $('wordText').classList.toggle('hidden',!picked);
+  $('wordCover').classList.toggle('hidden',!picked);
+}
+function pickChoice(diff){
+  picked=true;
+  currentDiff=diff;
+  currentWord=choices[diff]||pickWord(diff);
+  setPickedUI();
+  applyWordUI();
 }
 
 /* ================= UI: Teams / Zug / Toast ================= */
@@ -532,26 +581,103 @@ function applyWordUI(){
   $('wordCover').title=t('coverTitle');
 }
 const wordCover=$('wordCover');
+function startTimerNow(){
+  if(!roundActive||timerStarted) return;
+  clearTimeout(graceTimer);
+  timerStarted=true;
+  $('timerWrap').classList.remove('idle');
+  roundEndsAt=performance.now()+roundMs;
+  cancelAnimationFrame(rafId);
+  rafId=requestAnimationFrame(tickTimer);
+}
+function releaseCover(){
+  if(!holding) return;
+  holding=false;
+  updateCoverState();
+  if(roundActive&&!timerStarted) startTimerNow(); /* released early: timer starts right away */
+}
 wordCover.addEventListener('pointerdown',e=>{
   e.preventDefault();
   if(holding) return;
   holding=true;
   try{ wordCover.setPointerCapture(e.pointerId); }catch(err){}
   updateCoverState();
+  if(stroking){ stroking=false; strokeId=null; } /* no drawing while the word is open */
   if(roundActive&&!timerStarted){
-    timerStarted=true;
-    $('timerWrap').classList.remove('idle');
-    roundEndsAt=performance.now()+roundMs;
-    cancelAnimationFrame(rafId);
-    rafId=requestAnimationFrame(tickTimer);
+    clearTimeout(graceTimer);
+    graceTimer=setTimeout(startTimerNow,GRACE_MS); /* still holding after 5 s: timer starts */
   }
 });
-['pointerup','pointercancel','lostpointercapture'].forEach(ty=>wordCover.addEventListener(ty,()=>{
-  if(!holding) return;
-  holding=false;
-  updateCoverState();
-}));
+['pointerup','pointercancel','lostpointercapture'].forEach(ty=>wordCover.addEventListener(ty,releaseCover));
 wordCover.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* drei verdeckte Karten: drücken = wählen + erster Blick (wie gehabt) */
+$('wordChoices').addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.choiceCard');
+  if(!card||picked) return;
+  e.preventDefault();
+  pickChoice(card.dataset.diff);
+  holding=true;
+  try{ card.setPointerCapture(e.pointerId); }catch(err){}
+  updateCoverState();
+  if(stroking){ stroking=false; strokeId=null; }
+  if(roundActive&&!timerStarted){
+    clearTimeout(graceTimer);
+    graceTimer=setTimeout(startTimerNow,GRACE_MS);
+  }
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(ty=>$('wordChoices').addEventListener(ty,()=>releaseCover()));
+['pointerup','pointercancel'].forEach(ty=>document.addEventListener(ty,()=>{ if(picked&&holding) releaseCover(); }));
+$('wordChoices').addEventListener('keydown',e=>{
+  const card=e.target.closest('.choiceCard');
+  if(!card||picked||(e.key!=='Enter'&&e.key!==' ')) return;
+  e.preventDefault();
+  pickChoice(card.dataset.diff);
+  if(roundActive&&!timerStarted){
+    clearTimeout(graceTimer);
+    graceTimer=setTimeout(startTimerNow,GRACE_MS);
+  }
+});
+
+/* ================= Audio: Klingeln bei Zeitablauf ================= */
+/* The bell: synthesized with Web Audio, no asset, works offline.
+   The AudioContext is created inside the start-button click (a user
+   gesture) so it is allowed to sound later, when the timer fires. */
+let audio=null, bellGain=null;
+function ensureAudio(){
+  if(!audio){
+    try{ audio=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audio=null; }
+  }
+  if(audio&&audio.state==='suspended') audio.resume().catch(()=>{});
+  return audio;
+}
+function strike(t0){
+  /* a soft ding — three decaying sine partials */
+  const parts=[[1318.5,0.13,1.9],[2637.0,0.04,1.1],[880.0,0.05,2.2]];
+  for(const [f,vol,dur] of parts){
+    const o=audio.createOscillator(), g=audio.createGain();
+    o.type='sine';
+    o.frequency.value=f;
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(vol,t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);
+    g.connect(bellGain);
+    o.start(t0);
+    o.stop(t0+dur+0.1);
+  }
+}
+function ring(){
+  const ctx=ensureAudio();
+  if(!ctx) return;
+  try{
+    bellGain=ctx.createGain();
+    bellGain.gain.value=1;
+    bellGain.connect(ctx.destination);
+    const t0=ctx.currentTime+0.05;
+    for(let i=0;i<5;i++) strike(t0+i*1.9); /* five dings */
+  }catch(e){}
+}
 
 /* ================= Runden / Timer ================= */
 function startRound(advance){
@@ -559,11 +685,17 @@ function startRound(advance){
   roundActive=true;
   roundExpired=false;
   holding=false;
+  picked=false;
+  currentDiff='';
   timerStarted=false;
+  clearTimeout(graceTimer);
   roundMs=Math.max(5,S.time)*1000;
   clearCanvas();
-  currentWord=pickWord();
+  choices={easy:pickWord('easy'),medium:pickWord('medium'),hard:pickWord('hard')};
+  currentWord='';
   applyWordUI();
+  renderChoices();
+  setPickedUI();
   $('btnCross').classList.add('hidden');
   const tw=$('timerWrap');
   tw.classList.add('idle');
@@ -587,17 +719,20 @@ function tickTimer(){
 }
 function expireRound(){
   roundExpired=true;
+  ring();
   $('btnCross').classList.remove('hidden');
   toast(t('timeUpToast'));
 }
 function resolve(correct){
-  if(!roundActive) return;
+  if(!roundActive||!picked) return;
   roundActive=false;
+  clearTimeout(graceTimer);
   cancelAnimationFrame(rafId);
   const next=(active+1)%S.teams;
   if(correct){
-    scores[active]=clamp(scores[active]+1,0,9999);
-    toast(t('pointFor').replace('{t}',teamName(active)));
+    const pts=POINTS[currentDiff]||100;
+    scores[active]=clamp(scores[active]+pts,0,9999);
+    toast(t('pointFor').replace('{p}',pts).replace('{t}',teamName(active)));
   }else{
     toast(t('noPointFor').replace('{t}',teamName(next)));
   }
@@ -653,6 +788,7 @@ function clearCanvas(){
 }
 board.addEventListener('pointerdown',e=>{
   if(e.button!==undefined&&e.button>0) return;
+  if(holding) return; /* no drawing while the word is revealed */
   if(strokeId!==null) return;
   stroking=true;
   strokeId=e.pointerId;
@@ -707,7 +843,7 @@ document.addEventListener('webkitfullscreenchange',updateFsBtn);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     stroking=false; strokeId=null;
-    holding=false; updateCoverState();
+    releaseCover();
     if(isFs()) leaveFs();
   }
 });
@@ -730,7 +866,6 @@ function setTime(n){ S.time=clamp(n,5,600); saveState(); syncSettingsUI(); }
 function syncSettingsUI(){
   $('teamsVal').textContent=S.teams;
   $('timeVal').textContent=S.time;
-  document.querySelectorAll('#diffSeg button').forEach(b=>b.classList.toggle('active',b.dataset.diff===S.difficulty));
   $('penRange').value=S.pen;   $('penVal').textContent=S.pen;
   $('fontRange').value=S.wordFont; $('fontVal').textContent=S.wordFont+' px';
   $('coverRange').value=S.coverT;  $('coverVal').textContent=S.coverT+' %';
@@ -739,11 +874,6 @@ $('teamsMinus').addEventListener('click',()=>setTeams(S.teams-1));
 $('teamsPlus').addEventListener('click',()=>setTeams(S.teams+1));
 $('timeMinus').addEventListener('click',()=>setTime(S.time-5));
 $('timePlus').addEventListener('click',()=>setTime(S.time+5));
-document.querySelectorAll('#diffSeg button').forEach(b=>b.addEventListener('click',()=>{
-  S.difficulty=b.dataset.diff;
-  saveState();
-  syncSettingsUI();
-}));
 $('penRange').addEventListener('input',e=>{ S.pen=+e.target.value; $('penVal').textContent=S.pen; saveState(); });
 $('fontRange').addEventListener('input',e=>{ S.wordFont=+e.target.value; $('fontVal').textContent=S.wordFont+' px'; applyWordUI(); saveState(); });
 $('coverRange').addEventListener('input',e=>{ S.coverT=+e.target.value; $('coverVal').textContent=S.coverT+' %'; updateCoverState(); saveState(); });
@@ -778,6 +908,7 @@ $('btnLang').addEventListener('click',()=>{
 /* ================= Start ================= */
 $('btnStart').addEventListener('click',()=>{
   started=true;
+  ensureAudio(); /* user gesture: unlock audio for the later bell */
   $('startOverlay').classList.add('hidden');
   startRound(false);
 });
