@@ -21,11 +21,24 @@
           <path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6" />
         </svg>
       </button>
+      <button type="button" id="btnCam" class="icon-btn on" title="Kamera folgt: bei neuen Teilchen hinfliegen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8.4A2.4 2.4 0 0 1 5.4 6h2.1l1.2-1.7A2 2 0 0 1 10.3 3.5h3.4a2 2 0 0 1 1.6.8L16.5 6h2.1A2.4 2.4 0 0 1 21 8.4v9.2a2.4 2.4 0 0 1-2.4 2.4H5.4A2.4 2.4 0 0 1 3 17.6Z" />
+          <circle cx="12" cy="13" r="3.3" />
+        </svg>
+      </button>
       <button type="button" id="btnDi" class="icon-btn on" title="H, N, O, F, Cl … als Zweiatom-Molekül spawnen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
           <circle cx="7" cy="12" r="4" />
           <circle cx="17" cy="12" r="4" />
           <path d="M11 12h2" />
+        </svg>
+      </button>
+      <button type="button" id="btnMagnet" class="icon-btn on" title="Magnet: Anziehung/Abstoßung durch Ladungen (Ionen, H-Brücken) ein/aus">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 20v-8a6 6 0 0 1 12 0v8" />
+          <path d="M4.8 20h5M14.2 20h5" />
+          <path d="M9.5 16.5v1.6M14.5 16.5v1.6" />
         </svg>
       </button>
       <button type="button" id="btnClear" class="icon-btn" title="Bühne leeren">
@@ -106,7 +119,13 @@
         <h3>Atome holen</h3>
         <p>
           Element im Periodensystem anklicken. H, N, O, F, Cl, Br, I kommen (bei aktivem Molekül-Button) direkt als Zweiatom-Molekül. Doppelklick auf
-          ein Kästchen nimmt versehentliche Doppel-Spawns zurück.
+          ein Kästchen nimmt versehentliche Doppel-Spawns zurück. <strong>Geordnetes Spawnen:</strong> Neue Teilchen erscheinen ganz oben direkt
+          rechts neben dem Periodensystem (auf Höhe von He) und füllen die Reihe nach rechts. Jedes Element/Molekül trägt eine unsichtbare
+          <strong>Spawnbox</strong>: Ist ein Platz durch eine Box blockiert, wird rechts daneben gespawnt; ist der Canvasrand erreicht, geht es direkt
+          neben dem PSE <strong>unter der blockierenden Box</strong> weiter. Der Bereich <strong>über dem Periodensystem ist Tabuzone</strong> —
+          Teilchen werden weder hineinbewegt noch rotieren sie hinein. Auch <strong>Formeln und Beispiele</strong> landen auf diesem Raster —
+          nichts mehr zufällig auf der Bühne verteilt. Der <strong>Kamera-Button</strong> (Fotoapparat) schaltet, ob die Kamera zu jedem
+          neu gespawnten/gebastelten Teilchen hinwandert — Standard: an.
         </p>
         <h3>Reaktionen</h3>
         <p>
@@ -118,7 +137,8 @@
         <h3>Ionen</h3>
         <p>
           Metall auf Nichtmetall ziehen: Elektronen springen sichtbar über (auch Fe₂O₃, CuO …). Gleichnamige Ionen stoßen sich ab, ungleichnamige
-          ziehen sich an.
+          ziehen sich an. Mit dem <strong>Magnet-Button</strong> (Hufeisen) schaltest du diese Anziehung/Abstoßung ein oder aus — auch für
+          Wasserstoffbrücken. Kollision bleibt immer aktiv.
         </p>
         <h3>Wasserstoffbrücken</h3>
         <p>
@@ -148,8 +168,8 @@
         <h3>3D-Lewis-Modus (Würfel-Button)</h3>
         <p>
           Moleküle werden als Kugel-Stab-Modell mit VSEPR-Geometrie gezeigt (Hybridisierung steht beim Überfahren in der Statuszeile: sp³ · AX₄ ·
-          tetraedrisch …). <strong>Leere Fläche ziehen</strong> dreht die Ansicht, <strong>Shift+Ziehen</strong> verschiebt, Mausrad zoomt.
-          Punkte-Paare an Kugeln sind freie Elektronenpaare.
+          tetraedrisch …). <strong>Ziehen</strong> verschiebt die Ansicht, Mausrad zoomt, <strong>rechte Maustaste halten</strong> oder
+          <strong>drei Finger ziehen</strong> drehen das Molekül. Punkte-Paare an Kugeln sind freie Elektronenpaare.
         </p>
         <p>
           <strong>Resonanz:</strong> Benzols Doppelbindungen klappen sichtbar herum — der Elektronenfluss wandert als gestrichelte Linie um den Ring
@@ -192,7 +212,7 @@
           für die nächste Reaktion.
         </p>
         <p>
-          Die Bühne färbt Atome nach dem <strong>CPK-Schema</strong> (H weiß · C grau · N blau · O rot · Halogene grün/rotbraun · S gelb …), das
+          Die Bühne färbt die Atome im <strong>Schalenmodell nach Elementkategorien</strong>, im <strong>3D-Modus nach dem CPK-Schema</strong> (H weiß · C grau · N blau · O rot · Halogene grün/rotbraun · S gelb …), das
           Periodensystem nach Elementkategorien.
         </p>
         <h3>Die Kästchen im Periodensystem</h3>
@@ -1915,7 +1935,7 @@ const Lewis = (function () {
 
   function normalize(s) {
     if (typeof s !== "string") return "";
-    const t = s.replace(/[·×\s()[\]{}]/g, "").replace(/[−–—]/g, "-");
+    const t = s.replace(/[−–—]/g, "-").replace(/\s+/g, "");
     let r = "",
       i = 0;
     while (i < t.length) {
@@ -1948,7 +1968,27 @@ const Lewis = (function () {
       r += ch;
       i++;
     }
-    return r;
+    /* Hydrat-Anteil (z. B. CuSO₄·5H₂O) wird nicht unterstützt → wegwerfen */
+    r = r.replace(/[·×].*$/, "");
+    /* Klammergruppen auflösen: Ca(OH)2 → CaO2H2, (NH4)2SO4 → N2H8SO4 */
+    for (let g = 0; g < 8 && /[()]/.test(r); g++) {
+      const neu = r.replace(/\(([^()]*)\)(\d*)/g, (_m, inn, mult) => {
+        const m2 = mult === "" ? 1 : parseInt(mult, 10);
+        if (!(m2 >= 1 && m2 <= 40)) return inn;
+        let out = "";
+        const re = /([A-Z][a-z]?)(\d*)/g;
+        let mm;
+        while ((mm = re.exec(inn)) !== null) {
+          if (!mm[1]) break;
+          const c = (mm[2] === "" ? 1 : parseInt(mm[2], 10)) * m2;
+          out += mm[1] + (c > 1 ? c : "");
+        }
+        return out || inn;
+      });
+      if (neu === r) break;
+      r = neu;
+    }
+    return r.replace(/[()[\]{}]/g, "");
   }
 
   function parse(input) {
@@ -1965,8 +2005,16 @@ const Lewis = (function () {
       core = r.slice(0, m.index);
     } else if ((m = r.match(/^(.*?[A-Za-z])(\d+)([+-])$/)) !== null) {
       if (m[2].length > 1) {
-        charge = parseInt(m[2].slice(-1), 10) * (m[3] === "+" ? 1 : -1);
-        core = m[1] + m[2].slice(0, -1);
+        /* Mehrstellige Ziffernfolge, die auf 0 endet (H10, H12 …), ist
+           Atommultiplikator — das Vorzeichen ist dann die Ladung.
+           Sonst Schul-Schreibweise "SO42-" = SO₄²⁻ (letzte Ziffer = Ladung). */
+        if (m[2].slice(-1) === "0") {
+          charge = m[3] === "+" ? 1 : -1;
+          core = m[1] + m[2];
+        } else {
+          charge = parseInt(m[2].slice(-1), 10) * (m[3] === "+" ? 1 : -1);
+          core = m[1] + m[2].slice(0, -1);
+        }
       } else {
         charge = m[3] === "+" ? 1 : -1;
         core = m[1] + m[2];
@@ -2312,7 +2360,110 @@ const Lewis = (function () {
         [16, 13, 1],
       ],
     },
+    /* ---- Nachgetragen (Schul-Kernstoff, früher stillschweigend falsch gebaut) ---- */
+    "SO2|0": { root: 0, b: [[0, 1, 2], [0, 2, 2]], lp: { 0: 1 } },
+    "SO3|0": { root: 0, b: [[0, 1, 2], [0, 2, 2], [0, 3, 2]] },
+    "N2O|0": { root: 1, b: [[0, 1, 3], [1, 2, 1]] },
+    "P4|0": {
+      root: 0,
+      b: [
+        [0, 1, 1],
+        [1, 2, 1],
+        [2, 3, 1],
+        [3, 0, 1],
+        [0, 2, 1],
+        [1, 3, 1],
+      ],
+    },
+    "HCO3|-1": { root: 2, b: [[0, 2, 1], [1, 2, 1], [1, 3, 2], [1, 4, 1]] },
+    /* ---- Salz-Gruppen (molekulare Gruppe + FC-Ladungen statt falschem Stern) ---- */
+    "NH4Cl|0": { root: 0, b: [[0, 1, 1], [0, 2, 1], [0, 3, 1], [0, 4, 1]] },
+    "NH4NO3|0": {
+      root: 0,
+      b: [
+        [0, 2, 1],
+        [0, 3, 1],
+        [0, 4, 1],
+        [0, 5, 1],
+        [1, 6, 2],
+        [1, 7, 1],
+        [1, 8, 1],
+      ],
+    },
+    "NaOH|0": { root: 1, b: [[1, 2, 1]], lp: { 0: 0 } },
+    "KOH|0": { root: 1, b: [[1, 2, 1]], lp: { 0: 0 } },
+    "CaO2H2|0": { root: 1, b: [[1, 3, 1], [2, 4, 1]], lp: { 0: 0 } },
+    "MgO2H2|0": { root: 1, b: [[1, 3, 1], [2, 4, 1]], lp: { 0: 0 } },
+    "Na2CO3|0": { root: 2, b: [[2, 3, 2], [2, 4, 1], [2, 5, 1]], lp: { 0: 0, 1: 0 } },
+    "K2CO3|0": { root: 2, b: [[2, 3, 2], [2, 4, 1], [2, 5, 1]], lp: { 0: 0, 1: 0 } },
+    "CaCO3|0": { root: 1, b: [[1, 2, 2], [1, 3, 1], [1, 4, 1]], lp: { 0: 0 } },
+    "NaHCO3|0": { root: 2, b: [[1, 3, 1], [2, 3, 1], [2, 4, 2], [2, 5, 1]], lp: { 0: 0 } },
+    "CaSO4|0": { root: 1, b: [[1, 2, 2], [1, 3, 2], [1, 4, 1], [1, 5, 1]], lp: { 0: 0 } },
+    "N2H8SO4|0": {
+      root: 10,
+      b: [
+        [0, 2, 1],
+        [0, 3, 1],
+        [0, 4, 1],
+        [0, 5, 1],
+        [1, 6, 1],
+        [1, 7, 1],
+        [1, 8, 1],
+        [1, 9, 1],
+        [10, 11, 2],
+        [10, 12, 2],
+        [10, 13, 1],
+        [10, 14, 1],
+      ],
+      lp: { 0: 0, 1: 0 },
+    },
+    "CaN2O6|0": {
+      root: 1,
+      b: [
+        [1, 3, 2],
+        [1, 4, 1],
+        [1, 5, 1],
+        [2, 6, 2],
+        [2, 7, 1],
+        [2, 8, 1],
+      ],
+      lp: { 0: 0 },
+    },
   };
+
+  /* ---- Hill-Aliase: BEKANNT-Keys sind in Formel-Reihenfolge ("H2SO4"),
+     Reaktions-/Tonne-Keys aber Hill-kanonisch ("H2O4S"). Der Alias-Index
+     macht kuratierte Strukturen für beide Schreibweisen auffindbar. ---- */
+  const HILL_ALIAS = {};
+  (function hillAliasAufbauen() {
+    const hillOf = (f) => {
+      const n = {};
+      const re = /([A-Z][a-z]?)(\d*)/g;
+      let m;
+      while ((m = re.exec(f)) !== null) {
+        if (!m[1]) break;
+        n[m[1]] = (n[m[1]] || 0) + (m[2] === "" ? 1 : parseInt(m[2], 10));
+      }
+      const teile = [];
+      if (n.C) {
+        teile.push("C" + (n.C > 1 ? n.C : ""));
+        delete n.C;
+      }
+      if (n.H) {
+        teile.push("H" + (n.H > 1 ? n.H : ""));
+        delete n.H;
+      }
+      Object.keys(n)
+        .sort()
+        .forEach((s) => teile.push(s + (n[s] > 1 ? n[s] : "")));
+      return teile.join("");
+    };
+    Object.keys(KNOWN).forEach((k) => {
+      const bar = k.indexOf("|");
+      const h = hillOf(k.slice(0, bar)) + k.slice(bar);
+      if (!(h in HILL_ALIAS)) HILL_ALIAS[h] = k;
+    });
+  })();
 
   function ordMap(bonds, n) {
     const o = new Array(n).fill(0);
@@ -2344,6 +2495,22 @@ const Lewis = (function () {
       fcs += veOf(a.element) - 2 * (lp[a.id] || 0) - (single[a.id] || 0) - o[a.id];
     });
     return e === total && fcs === charge;
+  }
+
+  /* ---- Oktett-Sanität: Periode-1/2-Atome dürfen ihr Duett/Oktett nie
+     überschreiten (kein 5×-gebundenes N, kein O mit 8 Bindungen).
+     Periode ≥ 3 darf wie im Unterricht auf 14 e erweitern. ---- */
+  function oktettOk(L) {
+    const o = ordMap(L.bonds, L.atoms.length);
+    for (const a of L.atoms) {
+      const el = ELBYSYM[a.element];
+      const os = o[a.id] || 0;
+      const n = 2 * os + 2 * (L.lp[a.id] || 0) + (L.single[a.id] || 0);
+      if (el.sym === "H" && os > 1) return false;
+      if (el.per <= 2 && n > (el.sym === "H" ? 2 : 8)) return false;
+      if (el.per >= 3 && n > 14) return false;
+    }
+    return true;
   }
 
   function fromKnown(k, atoms) {
@@ -2474,6 +2641,21 @@ const Lewis = (function () {
       if (a.id !== root) bonds.push({ from: root, to: a.id, order: 1 });
     });
 
+    /* Saure H-Atome NICHT zwangsläufig an die Wurzel: bei Oxo-Säuren
+       (HClO → H–O–Cl, HNO₂ → H–O–N=O, H₂SO₃ …) gehört das H auf das
+       elektronegativste Heteroatom — früher entstand H–Cl=O etc. */
+    const hetero = atoms
+      .filter((a) => a.id !== root && "ONSF".includes(a.element))
+      .sort((x, y) => ELBYSYM[y.element].en - ELBYSYM[x.element].en);
+    if (hetero.length) {
+      atoms
+        .filter((a) => a.element === "H")
+        .forEach((h) => {
+          const bi = bonds.findIndex((b) => b.from === root && b.to === h.id);
+          if (bi >= 0) bonds[bi] = { from: hetero[0].id, to: h.id, order: 1 };
+        });
+    }
+
     const lp = {},
       single = {};
     atoms.forEach((a) => {
@@ -2481,9 +2663,19 @@ const Lewis = (function () {
       single[a.id] = 0;
     });
     let rest = total - 2 * bonds.length;
+    const osVon = (id) => {
+      let s = 0;
+      bonds.forEach((b) => {
+        if (b.from === id || b.to === id) s += b.order;
+      });
+      return s;
+    };
     const leaves = atoms.filter((a) => a.id !== root).sort((x, y) => (x.element === "H" ? 1 : 0) - (y.element === "H" ? 1 : 0));
     leaves.forEach((a) => {
-      const want = Math.max(0, Math.floor((need(a.element) - 2) / 2));
+      /* want richtet sich nach der BINDIGKEIT des Blattes (O mit 2
+         Bindungen will 2 lp, nicht 3 — sonst verschleppen die Blätter
+         dem Zentralatom die lp und die FC werden falsch) */
+      const want = Math.max(0, Math.floor((need(a.element) - 2 * osVon(a.id)) / 2));
       const get = Math.min(want, Math.floor(rest / 2));
       lp[a.id] = get;
       rest -= 2 * get;
@@ -2546,6 +2738,7 @@ const Lewis = (function () {
         go = true;
       }
     }
+    if (!oktettOk({ atoms: atoms, bonds: bonds, lp: lp, single: single })) return null;
     if (!validate(atoms, bonds, lp, single, total, charge)) return null;
     return { atoms: atoms, bonds: bonds, lp: lp, single: single, root: root, kette: null };
   }
@@ -2724,6 +2917,33 @@ const Lewis = (function () {
         queue.push(pid);
       });
     }
+    /* Ungebundene Teilchen (Gegen-Ionen wie Cl⁻ bei NH₄Cl, Na⁺ bei NaOH)
+       nicht auf [0,0] stapeln, sondern im Bogen um den Verband legen. */
+    const verbunden = new Set();
+    L.bonds.forEach((b) => {
+      verbunden.add(b.from);
+      verbunden.add(b.to);
+    });
+    const frei = A.filter((a) => !verbunden.has(a.id));
+    if (frei.length) {
+      let cx = 0,
+        cy = 0;
+      A.forEach((a) => {
+        if (verbunden.has(a.id)) {
+          cx += pos[a.id][0];
+          cy += pos[a.id][1];
+        }
+      });
+      const nV = A.length - frei.length;
+      if (nV > 0) {
+        cx /= nV;
+        cy /= nV;
+      }
+      frei.forEach((a, i) => {
+        const th = Math.PI + ((i + 0.5) / frei.length) * Math.PI;
+        pos[a.id] = [Math.round(cx + Math.cos(th) * 250), Math.round(cy + Math.sin(th) * 190)];
+      });
+    }
     return pos;
   }
 
@@ -2744,6 +2964,37 @@ const Lewis = (function () {
     total -= p.charge;
     if (total < 0) return fail(tr("Zu wenige Valenzelektronen für diese Ladung.", "Too few valence electrons for this charge."));
 
+    /* ===== Kuratierte Strukturen ZUERST — auch als Hill-Alias (H2O4S →
+       H₂SO₄) und für Salz-Gruppen (NaOH, Ca(OH)₂, NH₄Cl, CaSO₄ …).
+       Früher liefen diese Formeln in stern() und bauten stillschweigend
+       falsche Strukturen (H am S, 5-fach gebundenes N …). ===== */
+    const key = p.parts.map((x) => x.sym + (x.count > 1 ? x.count : "")).join("") + "|" + p.charge;
+    const knownKey = KNOWN[key] ? key : HILL_ALIAS[key] || null;
+    if (knownKey && knownKey !== key) {
+      /* Atome in die Formel-Reihenfolge des kuratierten Eintrags ordnen */
+      const seq = [];
+      knownKey.slice(0, knownKey.indexOf("|")).replace(/([A-Z][a-z]?)(\d*)/g, (_x, s2, c2) => {
+        for (let k2 = 0; k2 < (c2 === "" ? 1 : parseInt(c2, 10)); k2++) seq.push(s2);
+        return "";
+      });
+      const pool = atoms.slice();
+      atoms.length = 0;
+      seq.forEach((s2) => {
+        const ix = pool.findIndex((a) => a.element === s2);
+        if (ix >= 0) atoms.push(pool.splice(ix, 1)[0]);
+      });
+      pool.forEach((a) => atoms.push(a));
+      atoms.forEach((a, i) => (a.id = i));
+    }
+    if (knownKey) {
+      const Lk = fromKnown(KNOWN[knownKey], atoms);
+      if (!oktettOk(Lk) || !validate(Lk.atoms, Lk.bonds, Lk.lp, Lk.single, total, p.charge)) {
+        return fail(tr("Diese Formel passt nicht zu ihrer kuratierten Struktur.", "This formula does not match its curated structure."));
+      }
+      Lk.positions = layoutL(Lk);
+      return Lk;
+    }
+
     const ion = ionicBuild(p);
     if (ion) return ion;
 
@@ -2754,7 +3005,6 @@ const Lewis = (function () {
       if (ELBYSYM[a.element].cat === "eg") return fail(tr("Edelgase gehen keine Bindungen ein.", "Noble gases do not form bonds."));
     }
 
-    const key = p.parts.map((x) => x.sym + (x.count > 1 ? x.count : "")).join("") + "|" + p.charge;
     const hs = atoms.filter((a) => a.element === "H");
     const nichtH = atoms.filter((a) => a.element !== "H");
     let L = null;
@@ -2762,8 +3012,7 @@ const Lewis = (function () {
     /* ===== Komplexitäts-Grenze (mit Halomethan-Ausnahme) ===== */
     const schwer = p.parts.filter((x) => x.sym !== "H");
     const anzahlVerschieden = new Set(schwer.map((x) => x.sym)).size;
-    const istKuratiert = !!KNOWN[key];
-    if (anzahlVerschieden > 2 && !istKuratiert) {
+    if (anzahlVerschieden > 2) {
       const zaehl = {};
       schwer.forEach((x) => {
         zaehl[x.sym] = (zaehl[x.sym] || 0) + x.count;
@@ -2797,12 +3046,11 @@ const Lewis = (function () {
       /* eindeutig (z. B. CBr₂F₂) → fällt durch zu stern() */
     }
 
-    if (KNOWN[key]) L = fromKnown(KNOWN[key], atoms);
-    else if (atoms.length === 2 && atoms[0].element === atoms[1].element) L = diatom(atoms, total, p.charge);
+    if (atoms.length === 2 && atoms[0].element === atoms[1].element) L = diatom(atoms, total, p.charge);
     else if (nichtH.length >= 2 && nichtH.every((a) => a.element === nichtH[0].element)) L = chainOrRing(atoms, nichtH, hs, total, p.charge);
     else if (nichtH.length >= 1) L = stern(atoms, p.parts, total, p.charge);
 
-    if (!L || !validate(L.atoms, L.bonds, L.lp, L.single, total, p.charge)) {
+    if (!L || !oktettOk(L) || !validate(L.atoms, L.bonds, L.lp, L.single, total, p.charge)) {
       const nurCHON = p.parts.every((x) => ["C", "H", "O", "N"].indexOf(x.sym) >= 0);
       const hatC = p.parts.some((x) => x.sym === "C");
       const hatON = p.parts.some((x) => x.sym === "O" || x.sym === "N");
@@ -3155,6 +3403,9 @@ const Organik = (function () {
       .replace(/(\w{3,})anic\b/g, "$1an");
     if (TRIVIAL[s]) s = TRIVIAL[s];
 
+    /* Methan hat nur EIN Kohlenstoff — "Dichlormethan" etc. brauchen
+       keine Locanten (alle Positionen = 1). */
+    const methanBasis = /methan$/.test(s);
     const subs = [];
     for (;;) {
       const m = subRe.exec(s);
@@ -3162,8 +3413,10 @@ const Organik = (function () {
       let pos = m[1] ? m[1].split(",").map(Number) : null;
       const mult = m[2] ? MULT[m[2]] : 1;
       if (!pos) {
-        if (mult > 1) return fehler(tr("Bitte Positionen angeben (z. B. 2,2-Dimethylbutan oder 1,2-Dimethylbenzol).", 'Please give positions (e.g. 2,2-dimethylbutane or 1,2-dimethylbenzene).'));
-        pos = [1];
+        if (mult > 1) {
+          if (methanBasis) pos = new Array(mult).fill(1);
+          else return fehler(tr("Bitte Positionen angeben (z. B. 2,2-Dimethylbutan oder 1,2-Dimethylbenzol).", 'Please give positions (e.g. 2,2-dimethylbutane or 1,2-dimethylbenzene).'));
+        } else pos = [1];
       }
       if (pos.length !== mult) return fehler(tr("Zu „" + (m[2] || "") + "“ gehören " + mult + " Positionen.", '"' + (m[2] || "") + '" requires ' + mult + " positions."));
       for (const p of pos) subs.push({ pos: p, name: m[3] });
@@ -3440,6 +3693,10 @@ let atoms = [],
   nextAid = 1,
   nextEid = 1;
 let cutMode = false;
+/* MAGNET-SCHALTER: Anziehung/Abstoßung durch Ladungen (Coulomb),
+   Wasserstoffbrücken-Kräfte und Ion-Dipol-Hydratation ein/aus.
+   Kollision bleibt immer aktiv — ohne Magnet liegt nichts übereinander. */
+let magnetAn = true;
 const cooldowns = new Map();
 /* Cooldown: gibt true zurück, wenn gesperrt. ms=0 → reiner Lesezugriff
    (setzt NICHT). Sperre nur bei Aktionserfolg mit echter Dauer setzen. */
@@ -3590,6 +3847,8 @@ const valBedarf = (a) => Math.max(0, (a.shells.length === 1 ? 2 : 8) - a.el.ve);
    (Kettenverlängerung / Ringschluss). */
 function bondOrderFor(a, b) {
   if (qOf(a) !== 0 || qOf(b) !== 0) return 0;
+  /* Edelgase gehen KEINE Bindungen ein — auch nicht grau-geklickbar */
+  if (a.el.cat === "eg" || b.el.cat === "eg") return 0;
   if (valBedarf(a) <= 1 && bondOrderSum(a) >= 1) return 0;
   if (valBedarf(b) <= 1 && bondOrderSum(b) >= 1) return 0;
   if (bondOrderSum(a) >= 1 || bondOrderSum(b) >= 1) return 1;
@@ -3618,13 +3877,150 @@ function outerRAt(a, th) {
      inneren Schalen des Partners sicher nicht. */
   return a.radii[a.radii.length - 1];
 }
+/* ---------- LINSEN-REINHEIT (Anforderung) ----------
+   In der Überlappungszone (Linse) zweier kovalent gebundener Schalen
+   dürfen AUSSCHLIESSLICH die gemeinsamen Bindungselektronen sitzen.
+   Alle anderen Elektronen der Außenschale (freie Paare, ungebundene)
+   werden aus dem Linsenbogen herausgeklemmt — auch beim Ziehen, wenn
+   die Bindungsachse schnell wandert oder die Bindung zusammengedrückt
+   wird und die Linse breiter wird. */
+const LINSEN_SAUM = BUB + 3; /* Bläschen-Rand, damit nichts an der Linse klebt */
+const LINS_FREIRAUM = 9; /* zusätzlicher Abstand (px), damit freie Elektronen
+   nicht DIREKT neben den Bindungselektronen an der Linsenkante kleben */
+/* ---------- FREIE ELEKTRONEN FERN DER LINSEN (Anforderung) ----------
+   Freie (nicht-bindende) Elektronen sollen sich von den überlappenden
+   Schalen SO WEIT MÖGLICH entfernen — ein einzelnes Elektron direkt
+   neben den Bindungselektronen sieht aus wie ein weiteres Bindungs-
+   elektron. Zwei Mechanismen sorgen dafür:
+   1) relaxLonePairs verteilt freie Elektronen im GRÖSSTEN FREIEN Bogen
+      außerhalb aller Linsen-Ausschlussbögen (in der Linse sitzen nur
+      die Bindungselektronen, drumherum bleibt Freiraum). Bei zwei
+      Bindungen in einem Winkel zueinander ist das die Seite des
+      GRÖSSEREN Winkels — nie der Keil zwischen den Überlappungs-
+      bereichen (H2O-Fallbericht); Paare werden GLOBAL (disjunkt,
+      minimale Gesamtkosten) auf die Ziele verteilt;
+   2) linseFreierWinkel klemmt Restfälle mit demselben Freiraum heraus,
+      statt sie an der Linsenkante stehen zu lassen. */
+function linsenRandWinkel(a) {
+  /* Winkelrand (Bogenmaß) = Bläschenrand + Freiraum, auf die Außenschale
+     von a projiziert. Guard für winzige Schalen: max 0.9 rad. */
+  const rA = a.radii[a.radii.length - 1];
+  return Math.asin(Math.min(0.9, (LINSEN_SAUM + LINS_FREIRAUM) / rA));
+}
+function linsenBoegen(a) {
+  /* Ausschlussbögen ALLER kovalenten Bindungen von a: Bindungsachse ±
+     (Linsenhalbwinkel + Rand). In der Linse sitzen die Bindungs-
+     elektronen — hier haben freie Elektronen NICHTS verloren. */
+  const boegen = [];
+  if (!a.bonds || !a.bonds.length || !a.radii || !a.radii.length) return boegen;
+  if (!(a.radii[a.radii.length - 1] > LINSEN_SAUM)) return boegen;
+  const rand = linsenRandWinkel(a);
+  for (const b of a.bonds) {
+    if (b.type !== "cov") continue;
+    const q = b.a === a ? b.b : b.a;
+    const hw = lensHalbwinkel(a, q);
+    if (hw <= 0) continue;
+    boegen.push({ mitte: Math.atan2(q.pos.y - a.pos.y, q.pos.x - a.pos.x), hw: hw + rand });
+  }
+  return boegen;
+}
+function winkelInLinsen(boegen, th) {
+  for (const bg of boegen) if (Math.abs(angNorm(th - bg.mitte)) < bg.hw) return true;
+  return false;
+}
+function linsenAbstand(boegen, th) {
+  /* Abstand zum nächsten Linsenbogen (0, wenn innerhalb); TAU ohne Bögen. */
+  let m = TAU;
+  for (const bg of boegen) m = Math.min(m, Math.abs(angNorm(th - bg.mitte)) - bg.hw);
+  return m > 0 ? m : 0;
+}
+function groessterFreierBogen(boegen) {
+  /* Größter zusammenhängender Bogen AUSSERHALB aller Ausschlussbögen
+     (5°-Raster, zirkulär). {th0, span} — oder null, wenn nichts frei ist. */
+  if (!boegen.length) return { th0: -Math.PI / 2, span: TAU };
+  const N = 72;
+  const frei = [];
+  for (let i = 0; i < N; i++) frei.push(!winkelInLinsen(boegen, (i / N) * TAU));
+  let best0 = -1,
+    bestLen = 0,
+    cur0 = -1,
+    curLen = 0;
+  for (let i = 0; i < 2 * N; i++) {
+    if (frei[i % N]) {
+      if (cur0 < 0) cur0 = i;
+      curLen++;
+      if (curLen > bestLen) {
+        bestLen = curLen;
+        best0 = cur0;
+      }
+      if (bestLen >= N) break;
+    } else {
+      cur0 = -1;
+      curLen = 0;
+    }
+  }
+  if (best0 < 0 || bestLen <= 0) return null;
+  bestLen = Math.min(bestLen, N);
+  return { th0: (best0 / N) * TAU, span: (bestLen / N) * TAU };
+}
+function lensHalbwinkel(a, b) {
+  /* Halbwinkel des Linsenbogens auf der Außenschale von a, gesehen von a:
+     Winkel zu den Schnittpunkten der beiden Schalenkreise. Keine
+     Schnittpunkte (keine Überlappung oder vollständiges Enthaltensein)
+     → keine sichtbare Linse → 0. */
+  if (!a.radii || !a.radii.length || !b.radii || !b.radii.length) return 0;
+  const d = Math.hypot(b.pos.x - a.pos.x, b.pos.y - a.pos.y);
+  const rA = a.radii[a.radii.length - 1],
+    rB = b.radii[b.radii.length - 1];
+  if (d < 1 || d >= rA + rB || d <= Math.abs(rA - rB)) return 0;
+  const c = (d * d + rA * rA - rB * rB) / (2 * d * rA);
+  return Math.acos(clamp(c, -1, 1));
+}
+function linseFreierWinkel(a, th) {
+  /* Klemmt einen Schalenwinkel aus ALLEN Linsenbögen der kovalenten
+     Bindungen von a heraus (kürzester Escapeweg je Bogen; mehrere
+     Runden, falls Bögen überlappen oder die Flucht in einen anderen
+     Bogen führt). Bindungselektronen selbst laufen NICHT hierdurch —
+     sie sitzen gezielt IN der Linse (lensWeltPos). */
+  if (!a.bonds || !a.bonds.length || !a.radii || !a.radii.length) return th;
+  const rA = a.radii[a.radii.length - 1];
+  if (!(rA > LINSEN_SAUM)) return th;
+  /* Rand MIT FREIRAUM: die Flucht endet nicht direkt an der Linsenkante
+     (also nicht direkt neben den bindenden Elektronen), sondern mit
+     sichtbarem Abstand — derselbe Rand wie in linsenBoegen. */
+  const rand = linsenRandWinkel(a);
+  let out = th;
+  for (let g = 0; g < 10; g++) {
+    let hit = null;
+    for (const b of a.bonds) {
+      if (b.type !== "cov") continue;
+      const q = b.a === a ? b.b : b.a;
+      const hw = lensHalbwinkel(a, q);
+      if (hw <= 0) continue;
+      const grenze = hw + rand;
+      const achse = Math.atan2(q.pos.y - a.pos.y, q.pos.x - a.pos.x);
+      const dlt = angNorm(out - achse);
+      if (Math.abs(dlt) < grenze) {
+        hit = { achse, grenze, dlt };
+        break;
+      }
+    }
+    if (!hit) return out;
+    out = hit.achse + (hit.dlt >= 0 ? hit.grenze : -hit.grenze);
+  }
+  return out;
+}
 function slotPosWorld(a, sh, i) {
-  const th = slotAngle(a, sh, i),
+  /* Außenschale: Winkel aus den Linsen kovalenter Bindungen klemmen —
+     so stimmen Zeichnung, Hover und Treffer-Test überein. */
+  const th0 = slotAngle(a, sh, i),
+    th = sh === a.shells.length - 1 ? linseFreierWinkel(a, th0) : th0,
     r = sh === a.shells.length - 1 ? outerRAt(a, th) : a.radii[sh];
   return { x: a.pos.x + Math.cos(th) * r, y: a.pos.y + Math.sin(th) * r };
 }
 function dispAng(a, e) {
   let t;
+  const istBindE = e.bond && e.bond.a && e.bond.b && e.bond.type === "cov";
   if (e.bond && e.bond.a && e.bond.b) {
     const b = e.bond,
       p = (b.a === a ? b.b : b.a).pos;
@@ -3634,8 +4030,14 @@ function dispAng(a, e) {
     t = sh && sh.slots[e.idx] ? sh.slots[e.idx].ang : -Math.PI / 2;
   }
   if (!isFinite(t)) t = -Math.PI / 2;
-  if (e.animT < 1 && e.animFrom != null && isFinite(e.animFrom)) return e.animFrom + angNorm(t - e.animFrom) * easeIO(e.animT);
-  return t;
+  let erg;
+  if (e.animT < 1 && e.animFrom != null && isFinite(e.animFrom)) erg = e.animFrom + angNorm(t - e.animFrom) * easeIO(e.animT);
+  else erg = t;
+  /* LINSEN-REINHEIT: Nicht-Bindungs-Elektronen der Außenschale dürfen
+     nie in den Überlappungsbereich wandern — auch nicht während der
+     Einschwenk-Animation. Bindungselektronen laufen weiter in die Linse. */
+  if (!istBindE && e.sh === a.shells.length - 1) erg = linseFreierWinkel(a, erg);
+  return isFinite(erg) ? erg : -Math.PI / 2;
 }
 function updateElectronAnims(dt) {
   for (const a of atoms) {
@@ -3701,6 +4103,12 @@ function updateTweens(dt) {
   }
 }
 
+function winkelInBogen(bg, th, tol) {
+  /* true, wenn th innerhalb des Bogens {th0, span} liegt (± tol) */
+  const d = angNorm(th - bg.th0);
+  const t = tol || 0;
+  return d >= -t && d <= bg.span + t;
+}
 function relaxLonePairs(a) {
   const sh = outerSh(a);
   const cap = sh.slots.length;
@@ -3723,9 +4131,31 @@ function relaxLonePairs(a) {
   }
   const pull = a.pullDir != null ? a.pullDir : null;
   if (pull != null) dirs.push(pull);
+  /* FREIE ELEKTRONEN AUF DER GRÖSSEREN-WINKEL-SEITE: Ziel-Bogen = größter
+     Bogen außerhalb aller Linsen-Ausschlussbögen (dort sitzen die Bindungs-
+     elektronen). Bei zwei Bindungen in einem Winkel zueinander ist das
+     automatisch die Seite des GRÖSSEREN Winkels — freie Elektronen haben
+     im Keil zwischen den Überlappungsbereichen NICHTS verloren. Nur ohne
+     Bindungen gilt die alte Logik. Ist gar keine Lücke mehr frei
+     (gesättigte Schale beim Zusammenziehen), greift die alte Achsen-Lücke
+     als Notfall zurück. */
+  const boegen = linsenBoegen(a);
+  /* Ring-Frei: leerer Slot ODER Slot mit parkendem Bindungselektron —
+     dessen Blase sitzt in der LINSE, nicht auf dem Ring; der Ringplatz
+     selbst ist also frei für ein freies Elektron (Tausch im Zuordnungs-
+     schritt hält die Registrierung des Bindungselektrons erhalten). */
+  const ringFrei = (i) => {
+    const s = sh.slots[i];
+    return s.st === "empty" || (s.st === "e" && s.e && s.e.bond && s.e.state === "slot");
+  };
+  const freiSlot = (i) => ringFrei(i) && !winkelInLinsen(boegen, sh.slots[i].ang);
+  const fb = boegen.length ? groessterFreierBogen(boegen) : null;
   let th0 = -Math.PI / 2,
     span = TAU;
-  if (dirs.length) {
+  if (fb) {
+    th0 = fb.th0;
+    span = fb.span;
+  } else if (dirs.length) {
     dirs.sort((x, y) => x - y);
     let bigW = dirs[0] - dirs[dirs.length - 1] + TAU,
       bigS = dirs[dirs.length - 1];
@@ -3740,50 +4170,166 @@ function relaxLonePairs(a) {
     span = bigW;
   }
   const P = Math.ceil(n / 2);
+  /* PULL als Paar-Ziel nur noch, wenn er kollisionsfrei im Zielbogen
+     liegt (Wasserstoffbrücken-Optik) oder gar keine Bindungen bestehen
+     (alte Wolken-Andeutung). Sonst würde die Anziehung ein freies Paar
+     in den Keil zwischen den Bindungen ziehen — genau das sieht falsch
+     aus (H2O-Fallbericht). */
+  const pullOk = pull != null && (!boegen.length || (fb && winkelInBogen(fb, pull, 0.02)));
   const targets = [];
   for (let j = 0; j < P; j++) {
-    if (j === 0 && pull != null) targets.push(pull);
-    else targets.push(dirs.length ? th0 + span * ((j + 1) / (P + 1)) : th0 + span * ((j + 0.5) / P));
+    if (j === 0 && pullOk) targets.push(pull);
+    else targets.push(dirs.length || fb ? th0 + span * ((j + 1) / (P + 1)) : th0 + span * ((j + 0.5) / P));
   }
-  const empty = (i) => sh.slots[i].st === "empty";
+  const singleLast = n % 2 === 1;
+  const paare = singleLast ? P - 1 : P;
+  /* KANDIDATEN MIT QUALITÄT — bewertet über den GEKLEMMTEN Effektivwinkel,
+     denn gezeichnet wird genau dieser (dispAng und slotPosWorld klemmen
+     mit demselben linseFreierWinkel):
+     q0 = Slot frei (außerhalb aller Linsenbögen)
+     q1 = Slot liegt in einem Linsenbogen, aber die Klemm-Flucht endet
+          sauber außerhalb UND im Zielbogen (größere-Winkel-Seite)
+     q2 = Notfall (gesättigte Schale beim Zusammenziehen) */
+  const eff = (i) => {
+    const ang = sh.slots[i].ang;
+    if (freiSlot(i)) return { th: ang, q: 0 };
+    return { th: linseFreierWinkel(a, ang), q: 1 };
+  };
+  const inZiel = (th) => !boegen.length || (fb && winkelInBogen(fb, th, 0.1)); /* tol 0.1 rad überdeckt das 5°-Raster von groessterFreierBogen */
+  const paareKand = [];
+  const singleKand = [];
+  for (let i = 0; i < cap; i++) {
+    if (ringFrei(i)) {
+      const e1 = eff(i);
+      if (e1.q === 0) singleKand.push({ i, m: e1.th, q: 0 });
+      else if (!winkelInLinsen(boegen, e1.th) && inZiel(e1.th)) singleKand.push({ i, m: e1.th, q: 1 });
+    }
+    const i2 = (i + 1) % cap;
+    if (!ringFrei(i) || !ringFrei(i2)) continue;
+    const e1 = eff(i),
+      e2 = eff(i2);
+    const m = e1.th + angNorm(e2.th - e1.th) / 2;
+    if (e1.q === 0 && e2.q === 0) {
+      /* 1. Wahl: beide Slots GANZ außerhalb der Linsenbögen (auch die
+         Lücke dazwischen muss lensenfrei sein — sonst sähe das Paar aus
+         wie ein Bindungselektronenpaar, das die Linse umrahmt). */
+      if (!winkelInLinsen(boegen, m)) paareKand.push({ i, i2, m, q: 0 });
+      else paareKand.push({ i, i2, m, q: 3 });
+    } else if (
+      !winkelInLinsen(boegen, e1.th) && !winkelInLinsen(boegen, e2.th) && !winkelInLinsen(boegen, m) &&
+      inZiel(e1.th) && inZiel(e2.th) && inZiel(m)
+    ) {
+      /* 2. Wahl: die Klemm-Flucht beider Slots endet im Zielbogen — das
+         Paar liegt dann an der Linsenkante auf der GRÖSSEREN-WINKEL-SEITE,
+         statt im Keil zwischen den beiden Linsen. */
+      paareKand.push({ i, i2, m, q: 1 });
+    } else {
+      /* Notfall: beliebige leere Nachbar-Slots — die Zeichnung klemmt die
+         Elektronen dann mit Freiraum aus der Linse heraus. */
+      paareKand.push({ i, i2, m, q: 2 });
+    }
+  }
+  /* GLOBALE ZUORDNUNG Paare → Ziele: disjunkte Slots, minimale Gesamt-
+     kosten. Das alte Greedy (Ziel für Ziel) konnte sich festfahren — nahm
+     es für das erste Ziel das beste Paar, verblieben für das zweite nur
+     Notfall-Paare im Keil zwischen den Linsen (H2O-Fehler). Kandidaten
+     teilen sich oft einen Slot ((0,1),(1,2),(7,0)) — erst die globale
+     Wahl findet die beste disjunkte Kombination. */
+  const strafe = [0, 0.55, 1.2, 2.5]; /* q0 frei · q1 Klemm-Flucht im Ziel · q2 Notfall · q3 umrahmt Linse */
+  const kosten = (k, tgt) => Math.abs(angNorm(k.m - tgt)) + strafe[k.q];
   const used = new Set(),
     tgt = [];
-  for (let j = 0; j < P; j++) {
-    const single = j === P - 1 && n % 2 === 1;
-    if (!single) {
+  const paareZiele = targets.slice(0, paare);
+  /* FIX: zug als ARRAY initialisieren — der Greedy-Zweig (paare > 3,
+     z. B. Edelgas-Oktett mit 4 freien Paaren) pusht direkt in zug.
+     Mit null crashte relaxLonePairs („Cannot read push of null“),
+     NACHDEM alle Slots geleert waren → Edelgase zeigten komplett
+     LEERE Außenschalen, obwohl die Elektronen vorhanden waren. */
+  let zug = [],
+    zk = Infinity;
+  if (paare > 0 && paare <= 3) {
+    const cur = [];
+    const belegt = new Set();
+    const rec = (t, sum) => {
+      if (t === paare) {
+        if (sum < zk) {
+          zk = sum;
+          zug = cur.slice();
+        }
+        return;
+      }
+      for (const k of paareKand) {
+        if (belegt.has(k.i) || belegt.has(k.i2)) continue;
+        const s2 = sum + kosten(k, paareZiele[t]);
+        if (s2 - zk >= TAU + 6) continue;
+        belegt.add(k.i);
+        belegt.add(k.i2);
+        cur.push({ k, t });
+        rec(t + 1, s2);
+        cur.pop();
+        belegt.delete(k.i);
+        belegt.delete(k.i2);
+      }
+    };
+    rec(0, 0);
+  } else if (paare > 0) {
+    /* Viele Paare (bindungslose Atome, keine Linsenbögen): Greedy genügt.
+       FIX: gewählte Slots SOFORT in used markieren — sonst konnte jeder
+       Zielwinkel dieselbe/überlappende Paarwahl treffen (tgt enthielt
+       einen Slot DOPPELT, ein anderes blieb leer → verwaistes Elektron,
+       z. B. Cl⁻ beim NaCl-Aufbau mit aktiver Anziehung). */
+    for (let t = 0; t < paare; t++) {
       let best = null,
-        bs = 1e9;
-      for (let i = 0; i < cap; i++) {
-        const i2 = (i + 1) % cap;
-        if (used.has(i) || used.has(i2) || !empty(i) || !empty(i2)) continue;
-        const m = sh.slots[i].ang + angNorm(sh.slots[i2].ang - sh.slots[i].ang) / 2;
-        const d = Math.abs(angNorm(m - targets[j]));
-        if (d < bs) {
-          bs = d;
-          best = [i, i2];
+        bs = Infinity;
+      for (const k of paareKand) {
+        if (used.has(k.i) || used.has(k.i2)) continue;
+        const kk = kosten(k, paareZiele[t]);
+        if (kk < bs) {
+          bs = kk;
+          best = k;
         }
       }
       if (best) {
-        used.add(best[0]);
-        used.add(best[1]);
-        tgt.push(best[0], best[1]);
-      } else tgt.push(null, null);
-    } else {
-      let best = -1,
-        bs = 1e9;
+        zug.push({ k: best, t });
+        used.add(best.i);
+        used.add(best.i2);
+      }
+    }
+  }
+  for (let t = 0; t < paare; t++) {
+    const eintrag = zug && zug.find((z) => z.t === t);
+    if (eintrag) {
+      used.add(eintrag.k.i);
+      used.add(eintrag.k.i2);
+      tgt.push(eintrag.k.i, eintrag.k.i2);
+    } else tgt.push(null, null);
+  }
+  if (singleLast) {
+    let best = null,
+      bs = Infinity;
+    for (const k of singleKand) {
+      if (used.has(k.i)) continue;
+      const kk = kosten(k, targets[paare]);
+      if (kk < bs) {
+        bs = kk;
+        best = k;
+      }
+    }
+    if (!best) {
+      /* Notfall: beliebiger freier Ringplatz */
       for (let i = 0; i < cap; i++) {
-        if (used.has(i) || !empty(i)) continue;
-        const d = Math.abs(angNorm(sh.slots[i].ang - targets[j]));
-        if (d < bs) {
-          bs = d;
-          best = i;
+        if (used.has(i) || !ringFrei(i)) continue;
+        const kk = Math.abs(angNorm(sh.slots[i].ang - targets[paare])) + 1.2;
+        if (kk < bs) {
+          bs = kk;
+          best = { i, m: sh.slots[i].ang, q: 2 };
         }
       }
-      if (best >= 0) {
-        used.add(best);
-        tgt.push(best);
-      } else tgt.push(null);
     }
+    if (best) {
+      used.add(best.i);
+      tgt.push(best.i);
+    } else tgt.push(null);
   }
   const assign = [];
   for (let j = 0; j < P; j++) {
@@ -3795,16 +4341,70 @@ function relaxLonePairs(a) {
   }
   for (const x of assign) {
     if (x.to != null) continue;
+    /* Rest: zuerst frei IM Zielbogen, dann saubere Klemm-Flucht in den
+       Zielbogen, dann frei irgendwo, sonst beliebiger Platz. */
+    let pick = -1,
+      pk = Infinity;
+    const mitte = fb ? fb.th0 + fb.span / 2 : -Math.PI / 2;
     for (let i = 0; i < cap; i++) {
-      if (!used.has(i) && empty(i)) {
-        used.add(i);
-        x.to = i;
-        break;
+      if (used.has(i) || !ringFrei(i)) continue;
+      const e1 = eff(i);
+      let q;
+      if (e1.q === 0) q = inZiel(e1.th) ? 0 : 2;
+      else q = !winkelInLinsen(boegen, e1.th) && inZiel(e1.th) ? 1 : 3;
+      const kk = Math.abs(angNorm(e1.th - mitte)) + [0, 0.55, 1.2, 2.5][q];
+      if (kk < pk) {
+        pk = kk;
+        pick = i;
       }
     }
+    if (pick >= 0) {
+      used.add(pick);
+      x.to = pick;
+    }
   }
+  /* SLOT-TAUSCH: Ein freier Ringplatz darf auch ein Slot sein, dessen
+     Registrierung ein parkendes Bindungselektron trägt (seine Blase sitzt
+     in der Linse). Das Bindungselektron behält seine Registrierung — es
+     wechselt unsichtbar auf einen geräumten Platz, das freie Elektron
+     übernimmt seinen Slot. tgtSlots enthält ALLE vergebenen Plätze
+     (tgt-Einträge UND Rest-Zuweisungen der leftover-Schleife) — ein
+     Tausch darf keinem Elektron seinen zugewiesenen Platz wegnehmen. */
+  const tgtSlots = new Set(assign.map((x) => x.to).filter((v) => v != null));
+  const raeumung = es.map((it) => it.idx).filter((v) => !tgtSlots.has(v));
+  let rIdx = 0;
   for (const x of assign) {
     if (x.to == null) continue;
+    const altSlot = sh.slots[x.to];
+    if (altSlot.st === "e" && altSlot.e && altSlot.e.bond && altSlot.e.state === "slot") {
+      let V = -1;
+      while (rIdx < raeumung.length) {
+        const v = raeumung[rIdx++];
+        const sv = sh.slots[v];
+        if (v !== x.to && sv.st === "empty" && !sv.e && !tgtSlots.has(v)) {
+          V = v;
+          break;
+        }
+      }
+      if (V < 0) {
+        for (let v2 = 0; v2 < cap; v2++) {
+          const sv2 = sh.slots[v2];
+          if (sv2.st === "empty" && !sv2.e && v2 !== x.to && !tgtSlots.has(v2) && !used.has(v2)) {
+            V = v2;
+            break;
+          }
+        }
+      }
+      if (V < 0) {
+        x.to = null;
+        continue;
+      }
+      const b = altSlot.e;
+      setSlot(sh, V, "e", b);
+      b.idx = V;
+      b.sh = a.shells.length - 1;
+      used.add(V);
+    }
     const e = x.e;
     if (e.idx !== x.to) {
       e.animFrom = isFinite(e.dispA) ? e.dispA : sh.slots[x.to].ang;
@@ -3866,6 +4466,10 @@ function maybeRelax(a) {
     if (b.type !== "cov") continue;
     const p = (b.a === a ? b.b : b.a).pos;
     key = key * 31 + Math.round(Math.atan2(p.y - a.pos.y, p.x - a.pos.x) * 6);
+    /* Auch der BindungsABSTAND zählt: beim Zusammenziehen/Dehnen wird
+       die Linse breiter/schmaler — freie Elektronen rücken dann neu
+       hervor und entfernen sich erneut soweit möglich. */
+    key = key * 31 + Math.round(Math.hypot(p.x - a.pos.x, p.y - a.pos.y) / 12);
   }
   if (a.pullDir != null) key = key * 31 + Math.round(a.pullDir * 6);
   if (a.relaxDirty || key !== a.relaxKey) {
@@ -4061,6 +4665,7 @@ function createCov(a, b, forceOrd) {
   bonds.push(bond);
   a.relaxDirty = true;
   b.relaxDirty = true;
+  if (typeof refreshCounts === "function") refreshCounts(); /* Statuszeile: Bindungszahl aktuell halten */
   if (polar) {
     a.badgePop = now();
     b.badgePop = now();
@@ -4100,6 +4705,7 @@ function breakBond(bond, deadAtom) {
   }
   if (bond.a && !bond.a.dead) bond.a.relaxDirty = true;
   if (bond.b && !bond.b.dead) bond.b.relaxDirty = true;
+  if (typeof refreshCounts === "function") refreshCounts(); /* Statuszeile: Bindungszahl aktuell halten */
   if (typeof Raum !== "undefined" && Raum.an && Raum.valenzDirty) Raum.valenzDirty();
 }
 
@@ -4109,6 +4715,7 @@ function createIonBond(a, b) {
   a.bonds.push(bond);
   b.bonds.push(bond);
   bonds.push(bond);
+  if (typeof refreshCounts === "function") refreshCounts();
 }
 
 function removeAtom(a) {
@@ -4174,9 +4781,30 @@ function toggleElectron(hit) {
   }
 }
 
+/* Freier Slot SO WEIT MÖGLICH von den Linsenbögen entfernt; unter
+   Near-Gleichstand (z. B. ohne Bindungen: überall gleich weit) entscheidet
+   die Nähe zum Zielwinkel — dann wie bisher freeSlotNear. */
+function freierSlotFernLinsen(a, ziel) {
+  const sh = outerSh(a);
+  const boegen = linsenBoegen(a);
+  let best = null,
+    bestAb = -1,
+    bestDh = 1e9;
+  for (let i = 0; i < sh.slots.length; i++) {
+    if (sh.slots[i].st !== "empty") continue;
+    const ab = linsenAbstand(boegen, sh.slots[i].ang);
+    const dh = Math.abs(angNorm(sh.slots[i].ang - ziel));
+    if (ab > bestAb + 0.02 || (ab > bestAb - 0.02 && dh < bestDh)) {
+      best = i;
+      bestAb = ab;
+      bestDh = dh;
+    }
+  }
+  return best;
+}
 function fuegeElektronHinzu(a) {
   const sh = outerSh(a);
-  const idx = freeSlotNear(a, biggestGapAngle(a));
+  const idx = freierSlotFernLinsen(a, biggestGapAngle(a));
   if (idx == null) return false;
   const e = {
     id: nextEid++,
@@ -4292,10 +4920,16 @@ function covRestLaenge(a, b, ordnung) {
      (bei H/He: Kern) — Mindestabstand SCHALEN_KONTAKT. */
   const dMin = Math.max(eA + innereSchale(b), eB + innereSchale(a)) + SCHALEN_KONTAKT;
   /* Aufwärtsscan: kleinste Ruhelänge ab Kontaktminimum, bei der die Linse
-     die Elektronenpaare ohne Überlagerung aufnehmen kann. */
-  for (let d = Math.ceil(dMin / 5) * 5; d <= dMin + 160; d += 5) if (lensPasst(d, eA, eB, o)) return d;
-  /* Notfall: Kontaktminimum (lensWeltPos klemmt die Elektronen dann in die Linse) */
-  return Math.ceil(dMin / 5) * 5;
+     die Elektronenpaare ohne Überlagerung aufnehmen kann. FEINES 1-px-
+     Raster: das Pass-Fenster ist oft nur wenige px breit — bei S=O
+     (Doppelbindung) [185.5 … 189.9]: das alte 5-px-Raster startete bei
+     190 und sprang über das ganze Fenster hinweg, die Linse passte NIE
+     und die Bindungselektronen stauchten/überlappten dauerhaft
+     (SO2-Fallbericht). */
+  for (let d = Math.ceil(dMin); d <= dMin + 160; d++) if (lensPasst(d, eA, eB, o)) return d;
+  /* Notfall: Kontaktminimum (lensWeltPos rettet dort mit Achs-Optimierung
+     + verkleinerten Bläschen — nie überlappend) */
+  return Math.ceil(dMin);
 }
 /* Weltposition eines Bindungselektrons: es verlässt den Ring und wandert
    in den ÜBERLAPPENDEN TEIL der beiden Schalen (die Linse gehört beiden
@@ -4329,9 +4963,16 @@ function lensWeltPos(a, e) {
      bereich). Die Achsposition wird zuerst in den Bereich klemmt, in dem
      die volle Elektronen-Datei hineinpasst — die Paarstruktur bleibt
      erhalten. Reicht das nicht (sehr gedehnte oder dünne Linse, z. B.
-     mitten im Ziehen), wird die Datei zusätzlich maßstabsgetreu verkleinert. */
-  const randA = eA - (L.rBub - 0.5),
-    randB = eB - (L.rBub - 0.5);
+     mitten im Ziehen), greift eine Rettungskette — die Bläschen dürfen
+     NIE überlappen und jedes Elektron bleibt sichtbar (SO2-Fallbericht):
+     1) Achsposition zur Platz-Optimale schieben (polares Schieben wird
+        soweit nötig abgegeben), 2) die Bindungsbläschen VERKLEINERN
+        (Anforderung: "zur not können die bindenden elektronen auch
+        verkleinert werden") und die Datei mit kleinerem Raster neu
+        aufbauen, 3) als letzte Reserve die Datei gleichmäßig stauchen. */
+  let rBub = L.rBub;
+  const randA = eA - (rBub - 0.5),
+    randB = eB - (rBub - 0.5);
   const dR = L.dateiR;
   const axHi = Math.sqrt(Math.max(0, randA * randA - dR * dR));
   const axLo = d - Math.sqrt(Math.max(0, randB * randB - dR * dR));
@@ -4341,19 +4982,54 @@ function lensWeltPos(a, e) {
     const lo = Math.max(4, d - eB + 3),
       hi = Math.min(d - 4, eA - 3);
     ax = hi >= lo ? clamp(ax, lo, hi) : (eA + d - eB) / 2;
-    let s = 1;
-    for (const p of L.pts) {
-      const ra = Math.sqrt(Math.max(0, randA * randA - ax * ax));
-      const rb = Math.sqrt(Math.max(0, randB * randB - (d - ax) * (d - ax)));
-      const rMax = Math.min(ra, rb);
-      if (Math.abs(p.y) > 0.01) s = Math.min(s, rMax / Math.abs(p.y));
+    /* Datei-Halbhöhe und verfügbarer Platz je Bläschenradius rr:
+       fA/fB = Rand der Schale bei Bubble-Radius rr (0.5 px Toleranz),
+       Platz = min Höhe der Linse an der Achsposition axx. */
+    const dateiRBei = (rr) => (ordnung - 0.5) * (2 * rr + 0.5);
+    const platzBei = (axx, rr) => {
+      const fA = eA - (rr - 0.5),
+        fB = eB - (rr - 0.5);
+      return Math.min(
+        Math.sqrt(Math.max(0, fA * fA - axx * axx)),
+        Math.sqrt(Math.max(0, fB * fB - (d - axx) * (d - axx))),
+      );
+    };
+    if (dateiRBei(rBub) > platzBei(ax, rBub)) {
+      /* 1) Achse Richtung Platz-Optimum (ra = rb), in Stufen — der polare
+            Versatz bleibt so weit erhalten, wie es passt */
+      const opt = clamp(
+        (d * d + Math.pow(eA - rBub + 0.5, 2) - Math.pow(eB - rBub + 0.5, 2)) / (2 * d),
+        lo,
+        hi,
+      );
+      for (const f of [0.35, 0.7, 1]) {
+        ax = ax + (opt - ax) * f;
+        if (platzBei(ax, rBub) >= dateiRBei(rBub)) break;
+      }
+      /* 2) Bläschen verkleinern, bis die Datei OHNE Überlappung passt
+            (nur die Bindungsdatei — freie Elektronen bleiben groß) */
+      while (rBub > 3.5 && dateiRBei(rBub) > platzBei(ax, rBub)) rBub = Math.max(3.5, rBub - 0.5);
     }
-    s = Math.max(0.4, Math.min(1, s));
-    ay = (ay >= 0 ? 1 : -1) * Math.abs(ay) * s;
+    if (rBub !== L.rBub) {
+      /* Datei mit verkleinertem Raster NEU aufbauen: Paare bleiben
+         benachbart, 0.5 px sichtbarer Spalt zwischen den Bläschen */
+      const Pn = 2 * rBub + 0.5;
+      ay = (2 * Math.min(e.pairIndex || 0, ordnung - 1) + (e.role === "a" ? 0.5 : 1.5) - ordnung) * Pn;
+    }
+    /* 3) letzte Reserve (extrem gedehnte Linse): Datei stauchen — ABER
+          nur bis zur Überlappungsgrenze (Bläschen dürfen sich maximal
+          BERÜHREN, nie durchdringen): Untergrenze s ≥ 2r/(2r+0.5).
+          Passt selbst das nicht, bleibt die Datei intakt und ragt
+          minimal aus der dünnen Linse heraus — besser als verdeckte
+          Elektronen (alle müssen sichtbar bleiben). */
+    const platz = platzBei(ax, rBub);
+    let s = Math.min(1, platz / dateiRBei(rBub));
+    s = Math.max(s, (2 * rBub) / (2 * rBub + 0.5));
+    if (s < 1) ay *= s;
   }
   const ux = dx / d,
     uy = dy / d;
-  return { x: A0.pos.x + ux * ax - uy * ay, y: A0.pos.y + uy * ax + ux * ay, r: L.rBub };
+  return { x: A0.pos.x + ux * ax - uy * ay, y: A0.pos.y + uy * ax + ux * ay, r: rBub };
 }
 /* Position-Animation starten: vom Ring (aktueller Winkel) aus fliegen */
 function startElektronFlug(e) {
@@ -4552,6 +5228,13 @@ function proximitySearch() {
 }
 
 function biggestGapAngle(target) {
+  /* Mitte des größten FREIEN Bogens (außerhalb der Linsenbögen) — neue
+     Elektronen kommen dorthin, wo der Abstand zu den überlappenden
+     Schalen am größten ist. Ohne freien Bogen bzw. ohne kovalente
+     Bindungen: größte Lücke zwischen den Bindungsachsen. */
+  const boegen = linsenBoegen(target);
+  const fb = boegen.length ? groessterFreierBogen(boegen) : null;
+  if (fb) return fb.th0 + fb.span / 2;
   const dirs = target.bonds.map((b) => {
     const p = (b.a === target ? b.b : b.a).pos;
     return Math.atan2(p.y - target.pos.y, p.x - target.pos.x);
@@ -5066,7 +5749,10 @@ function hydratationsSchritt(dt) {
     /* Ion-Dipol-Anziehung: Molekül-Mitte näher ans Ion (aber nicht rein) */
     const ziel = ion.edge + O.edge + 26;
     if (bd > ziel) {
-      const f = Math.min((bd - ziel) * 0.9, 90) * dt;
+      /* ROHE Kraft (acc wird in physicsStep noch mit dt integriert) —
+         das frühere * dt skalierte die Anziehung doppelt und machte
+         die Ion-Dipol-Anziehung fast wirkungslos. */
+      const f = Math.min((bd - ziel) * 0.9, 90);
       const ux = (ion.pos.x - cx) / bd,
         uy = (ion.pos.y - cy) / bd;
       for (const m of mem) {
@@ -5107,7 +5793,7 @@ function physicsStep(dt) {
     atoms[i]._rotating = false;
   }
   if (typeof Wertigkeit === "undefined" || !Wertigkeit.an) {
-    if (typeof aufbauBis === "undefined" || now() > aufbauBis) hydratationsSchritt(dt);
+    if ((typeof aufbauBis === "undefined" || now() > aufbauBis) && magnetAn) hydratationsSchritt(dt);
   }
 
   /* 2) Bindungs-Federn */
@@ -5130,11 +5816,11 @@ function physicsStep(dt) {
     }
   }
 
-  /* 3) Coulomb zwischen ungebundenen Ionen (stabilisiert) */
-  coulombSchritt(n);
+  /* 3) Coulomb zwischen ungebundenen Ionen (stabilisiert) — Magnet-Button */
+  if (magnetAn) coulombSchritt(n);
 
   hBrueckenListe();
-  hbrKraefte();
+  if (magnetAn) hbrKraefte();
 
   /* 4) Kollision ungebundener Atome */
   kollisionsSchritt(n);
@@ -5192,6 +5878,14 @@ function physicsStep(dt) {
     }
   }
 
+  /* 5b) Tabuzone über dem PSE: ALLE Atome bleiben unterhalb der Zone —
+     auch gehaltene (Ziehen endet an der Zonengrenze) und rotierende
+     Verbände: Schalen bleiben innerhalb von a.edge, also kann nichts
+     über das PSE hängen oder hineinrotieren. */
+  for (const a of atoms) {
+    if (tabuKlemme(a.pos, a.edge) && !a.held && !a.frozen && a.vel.y < 0) a.vel.y = 0;
+  }
+
   /* 6) Bindungsbruch bei Überdehnung */
   /* Bruch: Schere 1,5× · ohne Schere EXTREM-Bruch 6× (Schutz beim
      Verschieben, möglich beim gezielten Wegreißen) */
@@ -5245,9 +5939,12 @@ function raumPhysik(dt) {
     atoms[i].acc.x = 0;
     atoms[i].acc.y = 0;
   }
-  coulombSchritt(n);
   hBrueckenListe();
-  hbrKraefte();
+  /* Magnet-Button: im 3D-Modus ohne Ladungs-Kräfte (Coulomb, H-Brücken) */
+  if (magnetAn) {
+    coulombSchritt(n);
+    hbrKraefte();
+  }
   kollisionsSchritt(n);
 
   const damp = Math.exp(-2.4 * dt);
@@ -5289,6 +5986,13 @@ function raumPhysik(dt) {
       a.pos.y = y1;
       if (a.vel.y > 0) a.vel.y = 0;
     }
+  }
+
+  /* Tabuzone über dem PSE — gilt auch im 3D-Modus (dort rotieren die
+     Moleküle; die Klemme verhindert, dass ein Verband über das PSE
+     hineinragt, weil alles Gezeichnete innerhalb von a.edge bleibt) */
+  for (const a of atoms) {
+    if (tabuKlemme(a.pos, a.edge) && !a.held && !a.frozen && a.vel.y < 0) a.vel.y = 0;
   }
 
   /* Schere: Überdehnung trennt */
@@ -5353,11 +6057,17 @@ const Ablauf = (function () {
 
   function setzeOrdnung(b, ziel) {
     if (!b || b.type !== "cov" || !lebt(b.a) || !lebt(b.b)) return false;
+    /* Oktett-/Valenz-Gate: H und F niemals über Bindigkeit 1,
+       Periode ≤ 2 maximal 4 Bindungsordnungen, Periode ≥ 3 maximal 7
+       (sonst ergab der Doppelklick-Zyklus z. B. O=O in H₂O₂ = 9 Valenzen). */
+    const capOf = (x) => (x.el.sym === "H" || x.el.sym === "F" ? 1 : x.el.per <= 2 ? 4 : 7);
+    let gemacht = false;
     while (b.order < ziel) {
+      if (bondOrderSum(b.a) + 1 > capOf(b.a) || bondOrderSum(b.b) + 1 > capOf(b.b)) break;
       const ang = Math.atan2(b.b.pos.y - b.a.pos.y, b.b.pos.x - b.a.pos.x);
       const pa = pickElectron(b.a, ang),
         pb = pickElectron(b.b, ang + Math.PI);
-      if (!pa || !pb) return false;
+      if (!pa || !pb) break;
       for (const e of [pa.e, pb.e]) {
         e.animFrom = isFinite(e.dispA) ? e.dispA : 0;
         startElektronFlug(e);
@@ -5372,10 +6082,12 @@ const Ablauf = (function () {
       pb.e.role = "b";
       b.pairs.push({ eA: pa.e, eB: pb.e });
       b.order++;
+      gemacht = true;
     }
     while (b.order > ziel) {
       const pair = b.pairs.pop();
       b.order--;
+      gemacht = true;
       if (pair)
         for (const e of [pair.eA, pair.eB]) {
           if (e && e.state !== "gone") {
@@ -5396,7 +6108,7 @@ const Ablauf = (function () {
     b.d0 = covRestLaenge(b.a, b.b, b.order);
     b.a.relaxDirty = true;
     b.b.relaxDirty = true;
-    return true;
+    return gemacht;
   }
 
   function bondZwischen(a, b) {
@@ -5583,7 +6295,13 @@ const Bronsted = (function () {
     CH2O3: 6.4,
     "H4N+": 9.3,
     CHN: 9.4,
-    HS: 7.0,
+    H2S: 7.0,
+    "HS-": 14,
+    HNO2: 3.3,
+    "CHO3-": 10.3,
+    "HO4S-": 1.9,
+    "H2O4P-": 7.2,
+    "HO4P-": 12.3,
     H2O2: 11.7,
     H2O: 15.7,
     CH4O: 15.5,
@@ -5597,13 +6315,21 @@ const Bronsted = (function () {
     H3N: 9.3,
     "HO-": 15.7,
     "C2H3O2-": 4.8,
-    "C6H7O7-": 4.8,
-    "C6H6O7--": 6.4,
+    "C6H7O7-": 3.1,
+    "C6H6O7--": 4.8,
     "CO3-": 10.3,
+    "CHO3-": 6.4,
+    "H-": 35,
+    "HS-": 7.0,
+    "NO2-": 3.3,
     "Cl-": -7,
     "Br-": -9,
     "NO3-": -1.4,
     "O4S-": 1.9,
+    "HO4S-": -3,
+    "H2O4P-": 2.1,
+    "HO4P-": 7.2,
+    "O4P-": 12.3,
     "F-": 3.2,
     "CH3O-": 15.5,
   };
@@ -5638,7 +6364,12 @@ const Bronsted = (function () {
     const pks = PKS[keyVon(mol)];
     if (pks === undefined || pks >= 16) return null;
     const hs = mol.filter((m) => m.el.sym === "H" && m.bonds.some((b) => b.type === "cov" && (b.a === m ? b.b : b.a).el.cat !== "ak"));
-    return hs.length ? { pks: pks, hs: hs } : null;
+    if (!hs.length) return null;
+    /* Der pKS-Wert gilt für das polare H (O–H/N–H/S–H). Die C–H eines
+       Methyl-Rests hätten pKS ≈ 50 — Essigsäure darf ihr CH₃-H niemals
+       als Proton abgeben, sondern das Carboxyl-H. */
+    const polar = hs.filter((m) => m.bonds.some((b) => b.type === "cov" && "ONSF".includes((b.a === m ? b.b : b.a).el.sym)));
+    return { pks: pks, hs: polar.length ? polar : hs };
   }
   function istProtonAkzeptor(mol) {
     const key = keyVon(mol);
@@ -5977,13 +6708,85 @@ const Wertigkeit = (function () {
   }
 
   /* ---------- Spawn aus dem PSE (immer GENAU EIN Stein — Rev 3:
-     keine molekularen Elemente mehr, das ist hier zu kompliziert) ---------- */
+     keine molekularen Elemente mehr, das ist hier zu kompliziert) ----------
+     Ohne x/y (normaler PSE-Klick) wird ein GEORDNETER Platz rechts neben
+     dem Periodensystem gesucht — gleiche Logik wie im Schalenmodell:
+     unsichtbares Raster + Spawnboxen. Ein Platz zählt nur als frei, wenn
+     die eigene Box keine Spawnbox eines BESTEHENDEN Moleküls (Zusammen-
+     hangskomponente gesteckter Steine) und nicht die Tabuzone schneidet:
+     blockiert → nach rechts · Canvasende → zurück neben das PSE, UNTER
+     die blockierende Box. Kein Zufalls-Fallback. */
+  function steinBox(grp, pad) {
+    let x0 = 1e9,
+      y0 = 1e9,
+      x1 = -1e9,
+      y1 = -1e9;
+    for (const m of grp) {
+      x0 = Math.min(x0, m.x - m.w / 2);
+      y0 = Math.min(y0, m.y - BH / 2 - PIN_R);
+      x1 = Math.max(x1, m.x + m.w / 2);
+      y1 = Math.max(y1, m.y + BH / 2 + PIN_R);
+    }
+    return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+  }
+  function steinPlatz(w) {
+    const pitch = Math.max(150, w + 64);
+    const boxPad = 30,
+      wrap = 16;
+    const x0 = PSE.w + 110,
+      y0 = PZ.oy + PZ.ch * 0.5;
+    const randX = Math.max(x0 + 2 * pitch + 60, cam.x + W / (2 * cam.z) - 90);
+    const cols = Math.max(3, Math.floor((randX - x0) / pitch) + 1);
+    /* Spawnboxen: eine Box pro Zusammenhangskomponente (Molekül aus
+       gesteckten Steinen), inkl. Pinne-Rand oben */
+    const seen = new Set(),
+      boxes = [];
+    for (const s of steine) {
+      if (seen.has(s)) continue;
+      const grp = molekuel(s);
+      grp.forEach((m) => seen.add(m));
+      boxes.push(steinBox(grp, boxPad));
+    }
+    /* Oberkante der Kandidatenbox relativ zu p.y (negativ) — für den
+       Sprung UNTER eine blockierende Box */
+    const randOben = -BH / 2 - PIN_R - boxPad;
+    const boden = STAGE.y + STAGE.hh + STAGE_PAD;
+    let p = { x: x0, y: y0 };
+    let col = 0;
+    for (let guard = 0; guard < 900; guard++) {
+      const box = {
+        x0: p.x - w / 2 - boxPad,
+        y0: p.y - BH / 2 - PIN_R - boxPad,
+        x1: p.x + w / 2 + boxPad,
+        y1: p.y + BH / 2 + PIN_R + boxPad,
+      };
+      const blocker = boxes.find((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0);
+      const tabu = !blocker && box.x0 < PSE.w && box.y0 < PSE_TABU_Y;
+      if (!blocker && !tabu) return p;
+      if (col >= cols - 1 || p.x + pitch > randX) {
+        /* Canvas-Ende: zurück direkt neben das PSE, UNTER die gerade
+           blockierende Spawnbox (Fortschritt garantiert) */
+        p = { x: x0, y: blocker ? blocker.y1 - randOben + wrap : p.y + (BH + 66) };
+        col = 0;
+        if (p.y > boden) return { x: x0, y: boden };
+      } else {
+        p.x += pitch;
+        col++;
+      }
+    }
+    return p; /* Netzfall: letzte geprüfte Position — nie zufällig */
+  }
   function spawnAusPSE(Z, x, y, still) {
     const el = ELBYZ[Z];
     if (!el) return [];
     if (el.cat === "eg") {
       if (typeof toast === "function") toast(tr("Edelgase bauen keine Verbindungen — keine Pinne, keine Lücken.", "Noble gases form no compounds — no pins, no gaps."));
       return [];
+    }
+    if (x === undefined || y === undefined) {
+      const p = steinPlatz(Math.max(1, valenzVon(el.sym)) * PITCH);
+      x = p.x;
+      y = p.y;
     }
     return [neuerStein(el.sym, x, y)];
   }
@@ -6424,6 +7227,15 @@ const Wertigkeit = (function () {
       if (s.x > x1) s.x = x1;
       if (s.y < y0) s.y = y0;
       if (s.y > y1) s.y = y1;
+    }
+    /* Tabuzone über dem PSE — auch Bausteine dürfen weder hineingezogen
+       werden noch (beim Andocken/Rotieren) hineinragen. Gilt bewusst AUCH
+       für gehaltene Steine: beim Ziehen endet der Stein an der Zonengrenze. */
+    for (const s of steine) {
+      if (s.x - s.w / 2 < PSE.w) {
+        const grenzY = PSE_TABU_Y + BH / 2 + PIN_R;
+        if (s.y < grenzY) s.y = grenzY;
+      }
     }
   }
 
@@ -6963,30 +7775,45 @@ const Raum = (function () {
     return dirs.map((d) => rot(d, ax, ang));
   }
 
-  /* Bindungslängen (px) */
+  /* Bindungslängen (px) — Schlüssel KOMPONENTEN-SORTIERT (lenOf sortiert
+     [a,b] vor dem Lookup: ["O","H"].sort().join("-") = "H-O"). Die
+     unsortierte Tabelle vorher konnte 7 der 21 Paare NIE treffen —
+     O–H fiel auf den 95-px-Fallback statt 64 px. */
   const LEN = {
+    "Br-C": 112,
     "C-C": 100,
     "C-H": 72,
-    "C-O": 92,
     "C-N": 95,
-    "N-H": 68,
-    "O-H": 64,
-    "C-F": 80,
-    "C-Cl": 100,
-    "C-Br": 112,
-    "C-I": 130,
-    "O-O": 86,
-    "N-N": 90,
-    "H-H": 56,
-    "S-O": 95,
+    "C-O": 92,
     "C-S": 105,
-    "S-H": 82,
+    "Cl-C": 100,
+    "F-C": 80,
+    "H-H": 56,
+    "H-N": 68,
+    "H-O": 64,
+    "H-P": 90,
+    "H-S": 82,
+    "N-N": 90,
     "N-O": 90,
-    "P-O": 100,
-    "P-H": 90,
+    "O-O": 86,
+    "O-P": 100,
+    "O-S": 95,
+    "Br-Br": 116,
     "Cl-Cl": 100,
     "F-F": 72,
-    "Br-Br": 116,
+    /* Ergänzungen (Schul-Relevanz: HF/HCl/HBr/HI, SF₆, PCl₃/₅, S₈ …) */
+    "Cl-H": 83,
+    "Br-H": 92,
+    "H-I": 105,
+    "F-N": 89,
+    "F-P": 102,
+    "F-S": 102,
+    "Cl-N": 114,
+    "Cl-P": 132,
+    "Cl-S": 132,
+    "P-P": 144,
+    "S-S": 133,
+    "I-S": 152,
   };
   function lenOf(a, b, order) {
     const k = [a.el.sym, b.el.sym].sort().join("-");
@@ -7045,7 +7872,15 @@ const Raum = (function () {
     ],
   };
 
-  function zielwinkel(n) {
+  function zielwinkel(n, lp) {
+    /* VSEPR-Winkelkompression: freie Elektronenpaare drücken die
+       Bindungswinkel zusammen (Schulwerte: NH₃ 107°, H₂O 104,5°,
+       Wippe ~102°, T-Form ~87,5°, Pyramide ~85°). */
+    if (lp > 0) {
+      if (n === 4 && lp === 1) return (107 * Math.PI) / 180;
+      if (n === 4 && lp === 2) return (104.5 * Math.PI) / 180;
+      if (n === 3 && lp === 1) return (119.5 * Math.PI) / 180;
+    }
     if (n <= 2) return Math.PI;
     if (n === 3) return (2 * Math.PI) / 3;
     return 1.911;
@@ -7069,13 +7904,17 @@ const Raum = (function () {
     }
     if (K === 1) {
       const b = existing[0];
-      const winkel = zielwinkel(domN);
+      const winkel = zielwinkel(domN, Math.max(0, domN - n));
       const wEff = n >= 2 && winkel >= Math.PI - 0.01 ? Math.PI - 0.35 : winkel;
       const cosW = Math.cos(wEff),
         sinW = Math.sin(wEff);
       let b1;
       if (Math.abs(b[0]) < 0.9) b1 = norm([b[1], -b[0], 0]);
       else b1 = norm([0, b[2], -b[1]]);
+      /* Nullvektor-Guard (b = ±z): b1 sonst [0,0,0] → Fächer kollabiert */
+      if (Math.hypot(b1[0], b1[1], b1[2]) < 1e-6) {
+        b1 = Math.abs(b[1]) < 0.9 ? norm([0, b[2], -b[1]]) : norm([b[1], -b[0], 0]);
+      }
       const b2 = norm([b[1] * b1[2] - b[2] * b1[1], b[2] * b1[0] - b[0] * b1[2], b[0] * b1[1] - b[1] * b1[0]]);
       const out = [];
       for (let i = 0; i < n; i++) {
@@ -7099,6 +7938,11 @@ const Raum = (function () {
       if (sl < 0.15) {
         const b = existing[0];
         ax = Math.abs(b[0]) < 0.9 ? norm([b[1], -b[0], 0]) : norm([0, b[2], -b[1]]);
+        /* Nullvektor-Guard (b = ±z): sonst kollabiert der Fächer
+           (XeF₂: alle 3 lp exakt übereinander) */
+        if (Math.hypot(ax[0], ax[1], ax[2]) < 1e-6) {
+          ax = Math.abs(b[1]) < 0.9 ? norm([0, b[2], -b[1]]) : norm([b[1], -b[0], 0]);
+        }
       } else {
         ax = norm([-sx / sl, -sy / sl, -sz / sl]);
       }
@@ -7112,7 +7956,7 @@ const Raum = (function () {
       let f1;
       if (Math.abs(ax[0]) < 0.9) f1 = norm([ax[1], -ax[0], 0]);
       else f1 = norm([0, ax[2], -ax[1]]);
-      const spread = zielwinkel(domN);
+      const spread = zielwinkel(domN, Math.max(0, domN - n));
       const out = [];
       for (let i = 0; i < n; i++) {
         const phi = (i - (n - 1) / 2) * spread;
@@ -7121,7 +7965,9 @@ const Raum = (function () {
       }
       return out.map(safe);
     }
-    /* K >= 3: gegenüber der Summe */
+    /* K >= 3: gegenüber der Summe. Bei MEHREREN Resten (z. B. die 2 lp
+       der T-Form ClF₃) fächern — früher stapelten beide Loben exakt
+       übereinander. */
     let sx = 0,
       sy = 0,
       sz = 0;
@@ -7131,28 +7977,133 @@ const Raum = (function () {
       sz += e[2];
     });
     const l = Math.hypot(sx, sy, sz) || 1;
+    const haupt = safe([-sx / l, -sy / l, -sz / l]);
+    if (n === 1) return [haupt];
+    let ax2;
+    if (Math.abs(haupt[0]) < 0.9) ax2 = safe([haupt[1], -haupt[0], 0]);
+    else ax2 = safe([0, haupt[2], -haupt[1]]);
+    const fspread = domN === 5 && n === 2 ? (120 * Math.PI) / 180 : zielwinkel(Math.max(n, 2), Math.max(0, domN - n));
     const out = [];
     for (let i = 0; i < n; i++) {
-      out.push([-sx / l, -sy / l, -sz / l]);
+      const phi = n === 2 ? (i - 0.5) * fspread : (i * TAU) / n;
+      out.push(rot(haupt, ax2, phi));
     }
     return out.map(safe);
+  }
+
+  /* ---- VSEPR-Winkelkompression (Schulwerte) ----
+     Freie Elektronenpaare beanspruchen mehr Platz und drücken die
+     Bindungswinkel zusammen: NH₃ 107°, H₂O 104,5°, Wippe (SF₄)
+     ax-ax 173° / eq-eq 102°, T-Form (ClF₃) ax-ax 175°, Pyramide (BrF₅)
+     apikal–basal 85°. Umsetzung: die Bindungsrichtungen werden vom
+     Mittelpunkt der lp-Richtungen WEG gedreht, die lp selbst bleiben
+     in ihren Ideallagen (DIRS-Slots). */
+  const LP_WINKEL = {
+    "3;1": { bond: 119.5 },
+    "4;1": { bond: 107 },
+    "4;2": { bond: 104.5 },
+    "5;1": { axial: 173, eq: 102 },
+    "5;2": { axial: 175 },
+    "6;1": { eq: 85 }, /* apikal–basal: basale Bindungen kippen zur Spitze */
+  };
+  function staucheGegenLP(bondDirs, lpDirs, domN) {
+    if (!bondDirs.length || !lpDirs.length) return bondDirs;
+    const ziel = LP_WINKEL[domN + ";" + lpDirs.length];
+    if (!ziel) return bondDirs;
+    let lx = 0,
+      ly = 0,
+      lz = 0;
+    lpDirs.forEach((d) => {
+      lx += d[0];
+      ly += d[1];
+      lz += d[2];
+    });
+    const ll = Math.hypot(lx, ly, lz) || 1;
+    const gegenL = [-lx / ll, -ly / ll, -lz / ll];
+    const grad = Math.PI / 180;
+    const rotZu = (d, T, w) => {
+      const dot = clamp(d[0] * T[0] + d[1] * T[1] + d[2] * T[2], -1, 1);
+      const akt = Math.acos(dot);
+      if (akt < 1e-4 || akt > Math.PI - 1e-4 || w <= 1e-4) return d;
+      const ax = norm([d[1] * T[2] - d[2] * T[1], d[2] * T[0] - d[0] * T[2], d[0] * T[1] - d[1] * T[0]]);
+      return rot(d, ax, Math.min(w, akt));
+    };
+    const winkelZu = (a, b) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
+    /* Die Geometrie ist NICHTLINEAR (Fächer um eine Achse) — eine feste
+       eps-Formel trifft daneben. Bisektion: drehe die Gruppe gemeinsam
+       Richtung −lp, bis ihr MINIMALER Innenwinkel den Zielwert erreicht. */
+    const staucheGruppe = (liste, zielRad) => {
+      if (liste.length < 2) return liste;
+      let lo = 0,
+        hi = 90 * grad;
+      for (let it = 0; it < 30; it++) {
+        const mid = (lo + hi) / 2;
+        const g2 = liste.map((d) => rotZu(d, gegenL, mid));
+        let minW = Math.PI;
+        for (let i = 0; i < g2.length; i++) {
+          for (let j = i + 1; j < g2.length; j++) minW = Math.min(minW, winkelZu(g2[i], g2[j]));
+        }
+        if (minW > zielRad) lo = mid;
+        else hi = mid;
+      }
+      const eps = (lo + hi) / 2;
+      return liste.map((d) => rotZu(d, gegenL, eps));
+    };
+    if (domN === 3 || domN === 4) {
+      /* alle Bindungen als EINE Gruppe gegen den lp-Bisektor kippen */
+      return staucheGruppe(bondDirs, ziel.bond * grad);
+    }
+    if (domN === 5) {
+      /* axial/äquatorial getrennt — Axial liegt ~90° zur lp-Richtung,
+         Äquatorial ~120° (also <75° von −lp entfernt). Indexreihenfolge
+         bleibt erhalten, damit Bindung i weiter Richtung i wächst. */
+      const isAx = bondDirs.map((d) => winkelZu(d, gegenL) > 75 * grad);
+      const axGrp = bondDirs.filter((d, i) => isAx[i]);
+      const eqGrp = bondDirs.filter((d, i) => !isAx[i]);
+      const axRot = ziel.axial && axGrp.length ? staucheGruppe(axGrp, ziel.axial * grad) : axGrp;
+      const eqRot = ziel.eq && eqGrp.length ? staucheGruppe(eqGrp, ziel.eq * grad) : eqGrp;
+      let ai = 0,
+        ei = 0;
+      return bondDirs.map((_, i) => (isAx[i] ? axRot[ai++] : eqRot[ei++]));
+    }
+    if (domN === 6) {
+      /* basale Bindungen kippen zur Spitze: apikal–basal = ziel.eq (85°);
+         die Kippung ist hier LINEAR (90° − θ), daher ohne Bisektion */
+      const basal = bondDirs.map((d) => {
+        const w = winkelZu(d, gegenL);
+        return w > 30 * grad && w < 150 * grad;
+      });
+      const eps6 = (90 - ziel.eq) * grad;
+      return bondDirs.map((d, i) => (basal[i] ? rotZu(d, gegenL, eps6) : d));
+    }
+    return bondDirs;
   }
 
   const FORMEN = {
     1: "linear",
     2: "linear",
     "1;1": "linear",
+    "1;2": "linear",
+    "1;3": "linear",
     "2;1": "gewinkelt",
     "2;2": "gewinkelt",
+    "2;3": "linear",
+    "2;4": "linear",
+    "2;5": "linear",
     3: "trigonal-planar",
     "3;1": "trigonal-pyramidal",
     "3;2": "T-förmig",
+    "3;3": "T-förmig",
     4: "tetraedrisch",
     "4;1": "wiegenförmig",
     "4;2": "quadratisch-planar",
     5: "trigonal-bipyramidal",
     "5;1": "quadratisch-pyramidal",
     6: "oktaedrisch",
+    "0;1": "freies Ion",
+    "0;2": "freies Ion",
+    "0;3": "freies Ion",
+    "0;4": "freies Ion",
   };
   function beschreibe(a) {
     const d = domainsOf(a);
@@ -7337,6 +8288,15 @@ const Raum = (function () {
         dirs = (DIRS[n] || DIRS[6]).slice();
       }
 
+      /* VSEPR-Winkelkompression: die lp sitzen in ihren Ideallagen
+         (weitere DIRS-Slots), die Bindungen weichen von ihnen weg. */
+      const lpSlots = dirs.slice(kids.length, kids.length + dom.lp + dom.rad);
+      if (lpSlots.length && kids.length) {
+        const nDom = Math.min(Math.max(dom.n, nachbarn.length), 6);
+        const gestaucht = staucheGegenLP(dirs.slice(0, kids.length), lpSlots, nDom);
+        for (let i = 0; i < gestaucht.length; i++) dirs[i] = gestaucht[i];
+      }
+
       let di = 0;
       for (const k of kids) {
         const d = dirs[di] || dirs[dirs.length - 1] || [1, 0, 0];
@@ -7353,11 +8313,19 @@ const Raum = (function () {
         existingDirs.push(v);
       }
       const nRest = dom.lp + dom.rad;
-      const volleDomaenen = existingDirs.length + nRest;
-      const restDirs = nRest > 0 ? restRichtungen(existingDirs, nRest, volleDomaenen) : [];
       const liste = [];
-      for (let i = 0; i < dom.lp; i++) liste.push({ kind: "lp", d: restDirs[i % Math.max(restDirs.length, 1)] || [0, 0, 1] });
-      if (dom.rad > 0) liste.push({ kind: "rad", d: restDirs[dom.lp % Math.max(restDirs.length, 1)] || [0, 0, 1] });
+      if (!elter && !isRing) {
+        /* Wurzel: die freien DIRS-Slots SIND die Ideallagen der Paare —
+           direkt übernehmen statt restRichtungen (vermied früheren
+           Doppel-Lobe-Fall und bleibt konsistent zur Kompression). */
+        for (let i = 0; i < dom.lp; i++) liste.push({ kind: "lp", d: dirs[kids.length + i] || [0, 0, 1] });
+        if (dom.rad > 0) liste.push({ kind: "rad", d: dirs[kids.length + dom.lp] || [0, 0, 1] });
+      } else {
+        const volleDomaenen = existingDirs.length + nRest;
+        const restDirs = nRest > 0 ? restRichtungen(existingDirs, nRest, volleDomaenen) : [];
+        for (let i = 0; i < dom.lp; i++) liste.push({ kind: "lp", d: restDirs[i % Math.max(restDirs.length, 1)] || [0, 0, 1] });
+        if (dom.rad > 0) liste.push({ kind: "rad", d: restDirs[dom.lp % Math.max(restDirs.length, 1)] || [0, 0, 1] });
+      }
       doms[a.id] = liste;
     }
 
@@ -7730,7 +8698,7 @@ const Raum = (function () {
 
   /* ---------- Dativ-Bindung ---------- */
   function tryDative(a, b) {
-    const qa = qOf(b),
+    const qa = qOf(a),
       qb = qOf(b);
     let d = null,
       k = null;
@@ -7776,7 +8744,10 @@ const Raum = (function () {
     const dd = d,
       kk = k;
     setTimeout(() => {
-      if (!dd.dead && !kk.dead && !bonded(dd, kk)) createCov(dd, kk);
+      /* forceOrd 1: nach der Elektronenverschiebung ist der Donator
+         q=+1 — ohne explizite Ordnung verweigert bondOrderFor die
+         Bindung und es blieb nur der verschobene Elektronen-Flug. */
+      if (!dd.dead && !kk.dead && !bonded(dd, kk)) createCov(dd, kk, 1);
     }, 380);
     if (typeof toast === "function") {
       toast(tr("Dative Bindung: Elektronenpaar wandert von ", "Dative bond: electron pair moves from ") + d.el.sym + tr(" zu ", " to ") + k.el.sym + " …");
@@ -7803,7 +8774,7 @@ const Raum = (function () {
       const gleitet = (m) => {
         if (m.held) return true;
         if (!m._tgt) return false;
-        return Math.hypot(m._off.x - m._tgt.x, m._off.y - m._tgt.y, m._tgt.z - m._tgt.z) > 140;
+        return Math.hypot(m._off.x - m._tgt.x, m._off.y - m._tgt.y, m._off.z - m._tgt.z) > 140;
       };
       if (gleitet(A) || gleitet(B)) continue;
 
@@ -8224,9 +9195,20 @@ const Raum = (function () {
           a._pos2d = { x: a.pos.x, y: a.pos.y };
           a._off = null;
           a._pc = null;
+          /* STALE-PROJEKTIONEN WEGWERFEN: _p/_wp stammen aus einem FRÜHEREN
+             3D-Besuch. Ohne Reset starteten die _off-Offsets der ALTEN Atome
+             von den Standpositionen, die NEUEN Partner aber von ihren
+             frischen 2D-Positionen — die Bindung spannte über die Lücke
+             und checkBonds riss sie (z. B. H₂S beim 2D→3D-Wechsel). */
+          a._p = null;
+          a._wp = null;
           a._molSig = undefined;
           a._shadow = null;
         }
+        /* Überdehnungs-Check erst nach einer Schonfrist wieder bewaffnen —
+           die Umschleifen-Animation (2D-Form → VSEPR) darf keine Bindung
+           reißen. */
+        for (const b of bonds) b._arm3d = now();
       } else {
         for (const a of atoms) {
           if (a._pos2d) {
@@ -8236,6 +9218,8 @@ const Raum = (function () {
           }
           a._off = null;
           a._pc = null;
+          a._p = null;
+          a._wp = null;
           a._molSig = undefined;
           a._shadow = null;
         }
@@ -8357,13 +9341,13 @@ const Chemie = (function () {
     /* H⁺ absichtlich NICHT hier: existiert nicht frei → grau + Tonne */
     /* --- Nachtrag: gängige Schulstoffe, die sonst durchs Raster fallen --- */
     "NO2^-": { name: "Nitrit-Ion" },
-    "SO3^2-": { name: "Sulfit-Ion" },
+    "O3S^2-": { name: "Sulfit-Ion" },
     "ClO^-": { name: "Hypochlorit-Ion" },
     "ClO2^-": { name: "Chlorit-Ion" },
     "ClO3^-": { name: "Chlorat-Ion" },
     "MnO4^-": { name: "Permanganat-Ion" },
     "Cr2O7^2-": { name: "Dichromat-Ion" },
-    "HCO3^-": { name: "Hydrogencarbonat-Ion" },
+    "CHO3^-": { name: "Hydrogencarbonat-Ion" },
     H2O3S: { name: "Schweflige Säure" },
     C6H12: { name: "Cyclohexan", baue: "Cyclohexan" },
     C6H10: { name: "Cyclohexen", baue: "Cyclohexen" },
@@ -8584,7 +9568,27 @@ const Chemie = (function () {
       const ez = el.ve - p.charge;
       const cap = p.parts[0].sym === "H" ? 2 : el.cat === "ue" ? 12 : 8;
       if (ez < 0 || ez > cap) return false;
-      if (el.cat === "ue") return p.charge === 2 || p.charge === 3;
+      if (el.cat === "ue") {
+        /* Gängige Nebengruppen-Ionen sind SCHULREALITÄT (Ag⁺ = Halogenid-
+           Nachweis, Cu²⁺, Cu⁺, Fe²⁺/Fe³⁺ …) — früher pauschal grau. */
+        const ION_LADUNGEN = {
+          Ag: [1],
+          Cu: [1, 2],
+          Fe: [2, 3],
+          Zn: [2],
+          Cd: [2],
+          Ni: [2],
+          Co: [2, 3],
+          Sn: [2, 4],
+          Pb: [2, 4],
+          Hg: [1, 2],
+          Mn: [2, 4],
+          Cr: [3],
+          Ti: [4],
+        };
+        const kl = ION_LADUNGEN[p.parts[0].sym];
+        return kl ? kl.indexOf(p.charge) >= 0 : p.charge === 2 || p.charge === 3;
+      }
       if (METALS.has(el.cat)) return p.charge === el.ve;
       if (el.cat === "eg") return p.charge === 0;
       if (el.ve >= 5) return p.charge === el.ve - 8;
@@ -9490,7 +10494,16 @@ const Regeln = (function () {
     const erg = aromatPruefen(members);
     if (!erg.ok) return null;
     let rest = [];
-    if (erg.sub) rest = bondComponent(erg.sub).filter((m) => erg.ring.indexOf(m) < 0);
+    if (erg.sub) {
+      /* Der Substituent-Rest: alles des Moleküls außer Ring-C UND den
+         H-Atomen, die selbst am Ring hängen (sonst blieben die 5 Ring-H
+         im Rest und Phenol/Halogenbenzol wurden nie erkannt). */
+      rest = bondComponent(erg.sub).filter((m) => {
+        if (erg.ring.indexOf(m) >= 0) return false;
+        if (m.el.sym === "H" && m.bonds.some((b) => b.type === "cov" && erg.ring.indexOf(b.a === m ? b.b : b.a) >= 0)) return false;
+        return true;
+      });
+    }
     let istToluol = false;
     if (erg.sub && erg.sub.el.sym === "C") {
       let hN = 0,
@@ -11958,8 +12971,9 @@ function drawShells(a) {
         }
       } else {
         /* FREIER PLATZ: gestrichelte Kontur (Elektronengröße) —
-           ebenfalls geklemmt auf die Schale */
-        const thS = slotAngle(a, s, i);
+           ebenfalls geklemmt auf die Schale; auf der Außenschale auch
+           aus den Linsen kovalenter Bindungen heraus (LINSEN-REINHEIT) */
+        const thS = s === last ? linseFreierWinkel(a, slotAngle(a, s, i)) : slotAngle(a, s, i);
         const rS = Math.min(outerRAt(a, thS), a.radii[s] + (s === last ? 3 : 0));
         const p = { x: a.pos.x + Math.cos(thS) * rS, y: a.pos.y + Math.sin(thS) * rS };
         ctx.save();
@@ -12340,8 +13354,27 @@ let drag = null,
   hoverSlot = null,
   camGoal = null;
 let diatomic = true;
+/* Kamera-Folge: AN = die Kamera wandert zu JEDEM neu gespawnten Teilchen
+   (PSE-Klick, Formel, Beispiel). Schaltbar über den Kamera-Button. */
+let camFolgt = true;
 const darkBg = true; /* nur noch Dark-Modus */
 const DIA = new Set([1, 7, 8, 9, 17, 35, 53]);
+/* Zielbox einer Gruppe (Molekül/Ionen-Verband) + Rand — für das
+   Kamera-Fliegen auf frisch Gebautes. */
+function gruppenBoxFuerKamera(grp) {
+  return gruppenBox(grp, 70);
+}
+/* Kamera zu einer frisch gespawnten/gebauten Gruppe wandern lassen.
+   camFolgt AN → die Kamera wandert IMMER zum neuen Teilchen (das ist der
+   Zweck des Kamera-Buttons). AUS → die Kamera bleibt STRENG, wo sie ist
+   (auch bei unsichtbaren Plätzen kein Automatik-Flug — der Button ist
+   ausdrücklich ein Komplett-Schalter; mit dem Home-Button holt man sich
+   die Ansicht selbst zurück). */
+function kameraZurGruppe(grp) {
+  if (!camFolgt) return;
+  const b = gruppenBoxFuerKamera(grp);
+  camGoal = fitRect(b.x0, b.y0, b.x1, b.y1);
+}
 
 /* ---------- Kamera ---------- */
 function fitRect(x0, y0, x1, y1) {
@@ -12351,10 +13384,12 @@ function fitRect(x0, y0, x1, y1) {
 function goPSE() {
   camGoal = fitRect(0, 0, PSE.w, PSE.h);
 }
-function stageVisible() {
+/* Weltpunkt p liegt aktuell im sichtbaren Canvas? (Spawn-Kamera-Check) */
+function punktSichtbar(p, rand) {
   const hw = W / cam.z / 2,
     hh = H / cam.z / 2;
-  return Math.abs(STAGE.x - cam.x) < hw - 80 && Math.abs(STAGE.y - cam.y) < hh - 80;
+  const m = rand || 70;
+  return Math.abs(p.x - cam.x) < hw - m && Math.abs(p.y - cam.y) < hh - m;
 }
 function tweenCam(dt) {
   if (!camGoal) return;
@@ -12414,37 +13449,220 @@ function bondAt(w) {
   return null;
 }
 
-/* ---------- Spawn ---------- */
-function findFreeSpot(a) {
-  const c = { x: STAGE.x, y: STAGE.y };
-  const step = Math.max(240, a.edge * 2 + 70);
-  for (let ring = 0; ring < 6; ring++) {
-    const R = ring * step,
-      n = ring ? 9 : 1;
-    for (let j = 0; j < n; j++) {
-      const th = (j / n) * TAU + ring * 0.5;
-      const p = { x: c.x + Math.cos(th) * R, y: c.y + Math.sin(th) * R };
-      if (atoms.every((o) => Math.hypot(o.pos.x - p.x, o.pos.y - p.y) > o.edge + a.edge + 30)) return p;
+/* ---------- Tabuzone: der Bereich ÜBER dem Periodensystem ----------
+   Elemente und Moleküle dürfen dort weder hinbewegt werden noch beim
+   Rotieren hineinragen (Schalen bleiben innerhalb von a.edge; Molekül-
+   Drehungen und gezogene Verbände werden pro Frame geklemmt). Die Zone
+   liegt oberhalb der PSE-Oberkante und ist so breit wie das PSE selbst —
+   PSE.w wandert in allen Ansichts-Modi mit. RECHTS neben dem PSE gilt
+   sie nicht: dort beginnt das Spawn-Raster. */
+const PSE_TABU_Y = 58; /* Oberkante der PSE-Buttons (y = 66) minus Spielraum */
+
+/* Klemmt einen Kreis (Mittelpunkt o, Radius r) aus der Tabuzone:
+   Rückgabe true, wenn korrigiert wurde. Die Zone ist der Bereich
+   x < PSE.w UND y < PSE_TABU_Y — ein Objekt, das komplett RECHTS des
+   PSE liegt, ist nie in der Zone. */
+function tabuKlemme(o, r) {
+  if (o.x - r >= PSE.w) return false; /* rechts neben dem PSE: frei */
+  const grenzY = PSE_TABU_Y + r;
+  if (o.y < grenzY) {
+    o.y = grenzY;
+    return true;
+  }
+  return false;
+}
+
+/* ---------- Spawn: unsichtbares Raster + unsichtbare Spawnboxen ----------
+   GANZ OBEN direkt rechts neben dem PSE (Höhe der He-Reihe) wird der
+   erste Platz geprüft. Jedes Element/Molekül trägt eine UNSICHTBARE
+   SPAWNBOX: die AABB über alle bindungsverbundenen Atome (also das
+   ganze Molekül) plus Rand. Gespawnt wird nur, wenn die eigene
+   Kandidatenbox keine bestehende Spawnbox und nicht die Tabuzone
+   schneidet:
+     frei        → spawnen
+     blockiert   → eine Rasterzelle nach rechts
+     Canvasende  → zurück direkt neben das PSE, UNTER die gerade
+                   blockierende Spawnbox — von dort wieder nach rechts,
+                   usw. (die Reihenkante wächst also boxgenau nach unten)
+   Vollständig deterministisch — es gibt keinen Zufalls-Fallback mehr. */
+const SPAWN_RASTER = { pitch: 190, rand: 110, box: 30, wrap: 16 };
+function spawnRasterBasis() {
+  return {
+    x0: PSE.w + SPAWN_RASTER.rand,
+    y0: PZ.oy + PZ.ch * 0.5, /* Höhe der He-Reihe (Zellmitte oben rechts) */
+  };
+}
+/* AABB über eine Atomgruppe (Molekül) + Rand — die Spawnbox */
+function gruppenBox(grp, pad) {
+  let x0 = 1e9,
+    y0 = 1e9,
+    x1 = -1e9,
+    y1 = -1e9;
+  for (const m of grp) {
+    x0 = Math.min(x0, m.pos.x - m.edge);
+    y0 = Math.min(y0, m.pos.y - m.edge);
+    x1 = Math.max(x1, m.pos.x + m.edge);
+    y1 = Math.max(y1, m.pos.y + m.edge);
+  }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+/* Erste Spawnbox, die `box` schneidet (oder null) */
+function boxBlocker(box, boxes) {
+  for (const b of boxes) {
+    if (box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0) return b;
+  }
+  return null;
+}
+/* Kandidatenbox schneidet die Tabuzone (x < PSE.w UND y < PSE_TABU_Y)? */
+function boxImTabu(box) {
+  return box.x0 < PSE.w && box.y0 < PSE_TABU_Y;
+}
+/* Spawnboxen aller vorhandenen Elemente/Moleküle; `weg` wird ausgenommen
+   (die Temp-Atome des frischen Spawns liegen noch an der Bühnenmitte) */
+function spawnBoxen(weg) {
+  const seen = new Set(),
+    boxes = [];
+  for (const a of atoms) {
+    if (a.dead || weg.has(a) || seen.has(a)) continue;
+    const grp = bondComponent(a);
+    grp.forEach((m) => seen.add(m));
+    boxes.push(gruppenBox(grp, SPAWN_RASTER.box));
+  }
+  return boxes;
+}
+/* Kandidatenbox an Platz p: eigenes Atom (+ Zweiatom-Partner bei pdx/pdy)
+   plus Rand — das MOLEKÜL blockiert als Ganzes, nicht nur sein erstes Atom */
+function kandidatBox(p, a, partner, pdx, pdy) {
+  let x0 = p.x - a.edge,
+    y0 = p.y - a.edge,
+    x1 = p.x + a.edge,
+    y1 = p.y + a.edge;
+  if (partner) {
+    const bx = p.x + pdx,
+      by = p.y + pdy;
+    x0 = Math.min(x0, bx - partner.edge);
+    y0 = Math.min(y0, by - partner.edge);
+    x1 = Math.max(x1, bx + partner.edge);
+    y1 = Math.max(y1, by + partner.edge);
+  }
+  return {
+    x0: x0 - SPAWN_RASTER.box,
+    y0: y0 - SPAWN_RASTER.box,
+    x1: x1 + SPAWN_RASTER.box,
+    y1: y1 + SPAWN_RASTER.box,
+  };
+}
+function findFreeSpot(a, partner, pdx, pdy) {
+  const weg = new Set([a]);
+  if (partner) weg.add(partner);
+  const boxes = spawnBoxen(weg);
+  /* Oberkante der Kandidatenbox relativ zu p.y (negativ) — für den Sprung
+     UNTER eine blockierende Box: neuer Boxrand → neue Mitte. */
+  const randOben = Math.min(-a.edge, partner ? pdy - partner.edge : 0) - SPAWN_RASTER.box;
+  return rasterSuche((p) => kandidatBox(p, a, partner, pdx, pdy), randOben, boxes);
+}
+/* Allgemeine Rastersuche (Zeilen neben dem PSE, nach rechts auffüllen,
+   Zeilenwechsel UNTER die gerade blockierende Spawnbox). `kandidat(p)`
+   liefert die Kandidatenbox an Platz p; `randOben` ist der Abstand von
+   p.y zur Oberkante der Kandidatenbox (negativ). Vollständig
+   deterministisch — es gibt keinen Zufalls-Fallback. */
+function rasterSuche(kandidat, randOben, boxes) {
+  const pitch = SPAWN_RASTER.pitch;
+  const { x0, y0 } = spawnRasterBasis();
+  /* Rechte Grenze: aktueller sichtbarer Canvasrand (Weltkoordinaten) —
+     mindestens 3 Plätze neben dem PSE. */
+  const randX = Math.max(x0 + 2 * pitch + 70, cam.x + W / (2 * cam.z) - 90);
+  const cols = Math.max(3, Math.floor((randX - x0) / pitch) + 1);
+  /* Untere Grenze: Bühnenrand plus Bewegungsspielraum (STAGE_PAD) */
+  const boden = STAGE.y + STAGE.hh + STAGE_PAD;
+  let p = { x: x0, y: y0 };
+  let col = 0;
+  for (let guard = 0; guard < 900; guard++) {
+    const box = kandidat(p);
+    const blocker = boxBlocker(box, boxes);
+    const tabu = !blocker && boxImTabu(box);
+    if (!blocker && !tabu) return p;
+    if (col >= cols - 1 || p.x + pitch > randX) {
+      /* Canvas-Ende: zurück direkt neben das PSE — UNTER die gerade
+         blockierende Spawnbox. (Tabu-Netzfall: eine Rasterreihe tiefer.)
+         Fortschritt ist garantiert: blocker.y1 > box.y0 = p.y + randOben. */
+      p = { x: x0, y: blocker ? blocker.y1 - randOben + SPAWN_RASTER.wrap : p.y + pitch };
+      col = 0;
+      if (p.y > boden) return { x: x0, y: boden }; /* deterministischer Notfallplatz */
+    } else {
+      p.x += pitch;
+      col++;
     }
   }
-  return { x: c.x + (Math.random() - 0.5) * 900, y: c.y + (Math.random() - 0.5) * 700 };
+  return p; /* Netzfall (Guard): letzte geprüfte Position — nie zufällig */
+}
+/* Verschiebt eine Atomgruppe (und laufende Flug-Tweens ihrer Elektronen)
+   um (dx, dy) — nötig, wenn Formeln/Beispiele temporär in der Bühnenmitte
+   gebaut und dann als Ganzes aufs Spawn-Raster geschoben werden. */
+function gruppeVerschieben(grp, dx, dy) {
+  if (!dx && !dy) return;
+  const set = new Set(grp);
+  grp.forEach((a) => {
+    a.pos.x += dx;
+    a.pos.y += dy;
+  });
+  for (const tw of tweens) {
+    if (tw.e && tw.e.atom && set.has(tw.e.atom)) {
+      tw.from.x += dx;
+      tw.from.y += dy;
+      tw.ctrl.x += dx;
+      tw.ctrl.y += dy;
+      if (tw.pos) {
+        tw.pos.x += dx;
+        tw.pos.y += dy;
+      }
+    }
+  }
+}
+/* Fertige Atomgruppe (Molekül oder Ionen-Verband aus einem Formel-/Beispiel-
+   Bau) als Ganzes auf den ersten freien Platz des Spawn-Rasters schieben —
+   dieselben Regeln wie beim PSE-Spawn: eigene Spawnbox (AABB über die
+   GANZE Gruppe + Rand), keine bestehende Spawnbox, keine Tabuzone,
+   Zeilenwechsel unter der blockierenden Box. */
+function gruppeInsRaster(grp) {
+  const weg = new Set(grp);
+  const boxes = spawnBoxen(weg);
+  const b = gruppenBox(grp, SPAWN_RASTER.box);
+  const hw = (b.x1 - b.x0) / 2,
+    hh = (b.y1 - b.y0) / 2;
+  const p = rasterSuche((q) => ({ x0: q.x - hw, y0: q.y - hh, x1: q.x + hw, y1: q.y + hh }), -hh, boxes);
+  gruppeVerschieben(grp, p.x - (b.x0 + b.x1) / 2, p.y - (b.y0 + b.y1) / 2);
+  return p;
 }
 function spawnFromPSE(Z) {
   const a = makeAtom(Z, STAGE.x, STAGE.y);
-  const p = findFreeSpot(a);
+  /* Zweiatom-Partner VOR der Platzsuche anlegen: sein Fußabdruck fließt
+     in die Kandidatenbox ein — das ganze Molekül blockiert als Box. */
+  let partner = null,
+    pdx = 0,
+    pdy = 0;
+  if (diatomic && DIA.has(Z)) {
+    partner = makeAtom(Z, STAGE.x, STAGE.y);
+    const d = a.radii[a.radii.length - 1] + partner.radii[partner.radii.length - 1];
+    /* FESTE Richtung (rechts-unten): kein Zufall, der Partner stört
+       weder den nächsten Platz dieser Reihe noch die Reihe darunter. */
+    const th = Math.PI / 4;
+    pdx = Math.cos(th) * d;
+    pdy = Math.sin(th) * d;
+  }
+  const p = findFreeSpot(a, partner, pdx, pdy);
   a.pos.x = p.x;
   a.pos.y = p.y;
   const out = [a];
-  if (diatomic && DIA.has(Z)) {
-    const b = makeAtom(Z, STAGE.x, STAGE.y);
-    const d = a.radii[a.radii.length - 1] + b.radii[b.radii.length - 1];
-    const th = Math.random() * TAU;
-    b.pos.x = a.pos.x + Math.cos(th) * d;
-    b.pos.y = a.pos.y + Math.sin(th) * d;
-    createCov(a, b);
-    out.push(b);
+  if (partner) {
+    partner.pos.x = p.x + pdx;
+    partner.pos.y = p.y + pdy;
+    createCov(a, partner);
+    out.push(partner);
   }
-  if (!stageVisible()) camGoal = fitRect(-20, -20, PSE.w + 560, PSE.h + 20);
+  /* Kamera: camFolgt AN → IMMER zum neuen Teilchen wandern; AUS → streng
+     bleiben (Komplett-Schalter über den Kamera-Button). */
+  kameraZurGruppe(out);
   return out;
 }
 function fitAtoms() {
@@ -12500,6 +13718,47 @@ btnDi.addEventListener("click", () => {
   diatomic = !diatomic;
   btnDi.classList.toggle("on", diatomic);
 });
+/* ---------- Kamera-Folge-Button: Kamera wandert zu NEUEN Teilchen ----------
+   AN (Standard): nach jedem Spawn (PSE-Klick, Formel, Beispiel) fliegt die
+   Kamera sanft zum neuen Teilchen. AUS: die Kamera bleibt, wo sie ist —
+   neue Teilchen erscheinen stumm (der Platz wird trotzdem geordnet
+   gewählt). */
+const btnCam = document.getElementById("btnCam");
+btnCam.addEventListener("click", () => {
+  camFolgt = !camFolgt;
+  btnCam.classList.toggle("on", camFolgt);
+  toast(
+    camFolgt
+      ? tr(
+          "Kamera folgt: bei jedem neuen Teilchen fliegt die Ansicht hin.",
+          "Camera follows: the view flies to every new particle.",
+        )
+      : tr(
+          "Kamera bleibt: neue Teilchen erscheinen ohne Kamerabewegung.",
+          "Camera stays: new particles appear without camera movement.",
+        ),
+  );
+});
+/* ---------- Magnet-Button: Ladungs-Kräfte ein/aus ----------
+   AUS: Coulomb (Anziehung ungleichnamiger / Abstoßung gleichnamiger Ionen),
+   H-Brücken-Kräfte und Ion-Dipol-Hydratation pausieren. Kollision bleibt
+   aktiv — ohne Magnet liegt nichts übereinander, es zieht nur nichts. */
+const btnMagnet = document.getElementById("btnMagnet");
+btnMagnet.addEventListener("click", () => {
+  magnetAn = !magnetAn;
+  btnMagnet.classList.toggle("on", magnetAn);
+  toast(
+    magnetAn
+      ? tr(
+          "Magnet AN: ungleichnamige Ladungen ziehen sich an, gleichnamige stoßen sich ab (auch H-Brücken).",
+          "Magnet ON: opposite charges attract, like charges repel (H-bonds included).",
+        )
+      : tr(
+          "Magnet AUS: keine Anziehung/Abstoßung durch Ladungen — Teilchen bleiben, wo sie sind. Kollision bleibt aktiv.",
+          "Magnet OFF: no charge attraction/repulsion — particles stay where they are. Collisions still apply.",
+        ),
+  );
+});
 const btnCut = document.getElementById("btnCut"),
   cutChip = document.getElementById("cutChip");
 /* Chip-Text je Programm: im Baustein-Programm trennt die Schere Steine */
@@ -12529,8 +13788,8 @@ btnRaum.addEventListener("click", () => {
   toast(
     Raum.an
       ? tr(
-          "3D-Lewis-Modus: VSEPR-Geometrie. Leere Fläche ziehen = drehen · rechte Maustaste / 3 Finger = verschieben.",
-          "3D Lewis mode: VSEPR geometry. Drag empty space = rotate · right mouse / 3 fingers = pan.",
+          "3D-Lewis-Modus: VSEPR-Geometrie. Ziehen = verschieben · Mausrad zoomt · rechte Maustaste / 3 Finger = drehen.",
+          "3D Lewis mode: VSEPR geometry. Drag = pan · wheel zooms · right mouse / 3 fingers = rotate.",
         )
       : tr("Zurück zum Schalenmodell.", "Back to the shell model."),
   );
@@ -12655,19 +13914,27 @@ function baueBeispiel(f, label) {
   if (typeof Wertigkeit !== "undefined" && Wertigkeit.an) {
     return baueLegoFormel(f, label);
   }
+  const vor = new Set(atoms);
   const warLeer = atoms.length === 0;
-  const S = freieZone();
-  if (!warLeer) {
-    autoFit = false; /* Kamera NICHT wegreißen — der User arbeitet ja dort */
+  /* Kamera-Disziplin: autoFit (Fits auf die GESAMTE Bühne) kurz pausieren,
+     wenn schon etwas liegt oder die Kamera-Folge aus ist — die Kamera
+     gehört sonst der Kamera-Folge bzw. dem User. */
+  if (!warLeer || !camFolgt) {
+    autoFit = false;
     setTimeout(() => (autoFit = true), 6000);
   }
+  /* Temporär in der Bühnenmitte bauen (im selben Takt wie der PSE-Spawn:
+     dort entstehen Atome erst an der Bühnenmitte), DANN die neue Gruppe
+     ALS GANZES auf den ersten freien Platz des Spawn-Rasters schieben —
+     Formeln/Beispiele landen damit genauso geordnet wie PSE-Spawns
+     (Spawnboxen, Tabuzone, Zeilenwechsel unter der Blocker-Box). */
+  const S = { x: STAGE.x, y: STAGE.y };
   /* Nackte Einzelteilchen (H⁺, Cl⁻, Na⁺ …) kann lewis.js nicht bauen —
      Regeln.baueEinzelIon setzt die Elektronen direkt. */
   let ok = false;
   const p = typeof Lewis !== "undefined" ? Lewis.parse(f) : null;
   if (p && p.parts.length === 1 && p.parts[0].count === 1 && typeof Regeln !== "undefined" && Regeln.baueEinzelIon) {
     ok = !!Regeln.baueEinzelIon(p.parts[0].sym, p.charge, S.x, S.y);
-    if (ok && warLeer) fitAtoms();
   } else {
     ok = buildFromFormula(f, S, true); /* keep=true: nichts löschen */
   }
@@ -12675,7 +13942,15 @@ function baueBeispiel(f, label) {
     toast(Lewis.lastError || tr("„" + (label || f) + "“ konnte nicht gebaut werden.", '"' + (label || f) + '" could not be built.'), "warn");
     formulaInput.classList.add("fehler");
     setTimeout(() => formulaInput.classList.remove("fehler"), 900);
-  } else if (!warLeer) {
+    return ok;
+  }
+  /* Neue Teilchen (auch verbindungslose Ionen-Verbände) aufs Raster */
+  const neu = atoms.filter((a) => !vor.has(a) && !a.dead);
+  if (neu.length) {
+    gruppeInsRaster(neu);
+    kameraZurGruppe(neu);
+  }
+  if (!warLeer) {
     toast(tr("„" + (label || f) + "“ dazugebaut — Bestehendes bleibt liegen.", '"' + (label || f) + '" added — existing parts stay.'));
   }
   return ok;
@@ -12693,6 +13968,10 @@ function baueLegoFormel(f, label) {
   const S = freieZone();
   x = S.x;
   y = S.y;
+  const syms = [];
+  p.parts.forEach((part) => {
+    for (let i = 0; i < part.count; i++) syms.push(part.sym);
+  });
   let k = 0;
   p.parts.forEach((part) => {
     for (let i = 0; i < part.count; i++) {
@@ -12700,7 +13979,21 @@ function baueLegoFormel(f, label) {
       k += steine.length || 1;
     }
   });
-  toast(tr("Bausteine bereit — ziehe Pinne auf Lücken!", "Bricks ready — drag pins onto gaps!"));
+  /* Rollen-Check: der Baustein-Modus hat FESTE Rollen (Geber/Empfänger).
+     Vorlagen wie CH₄ (C UND H = Geber) oder SO₂ (S UND O = Empfänger)
+     können NIEMALS verbinden — ehrlich warnen statt verbinden versprechen. */
+  const eg = syms.some((s) => ELBYSYM[s].cat === "eg");
+  const rolleVon = (s) => (ELBYSYM[s].cat === "hg" || ELBYSYM[s].en > 2.55 ? "e" : "g");
+  const rollen = syms.map(rolleVon);
+  if (eg) {
+    toast(tr("Edelgase bekommen keinen Stein — sie gehen keine Bindungen ein.", "Noble gases get no brick — they form no bonds."), "warn");
+  } else if (syms.length >= 2 && rollen.every((r) => r === "g")) {
+    toast(tr("Alle diese Steine sind Geber (Pins) — zwei Geber passen nicht zusammen. Der Baustein-Modus zeigt Wertigkeiten von Salz-/Gitterbildnern.", "All these bricks are donors (pins) — two donors do not fit together. The brick mode shows valences of salt/lattice formers."), "warn");
+  } else if (syms.length >= 2 && rollen.every((r) => r === "e")) {
+    toast(tr("Alle diese Steine sind Empfänger (Lücken) — zwei Empfänger passen nicht zusammen. Der Baustein-Modus zeigt Wertigkeiten von Salz-/Gitterbildnern.", "All these bricks are acceptors (gaps) — two acceptors do not fit together. The brick mode shows valences of salt/lattice formers."), "warn");
+  } else {
+    toast(tr("Bausteine bereit — ziehe Pinne auf Lücken!", "Bricks ready — drag pins onto gaps!"));
+  }
   return true;
 }
 /* ---------- Beispiele: klappbare Gruppen (zweisprachig) ---------- */
@@ -12845,7 +14138,7 @@ const ALKANOLE = [
   "Decan-1-ol",
 ];
 
-const ALKENE = ["Ethen", "Propen", "But-1-en", "Pent-1-en", "Hex-1-en", "Hept-1-en", "Oct-1-en", "Non-1-en", "Dec-1-en"];
+const ALKENE = ["Ethen", "Propen", "But-1-en", "Pent-1-en", "Hex-1-en", "Hept-1-en", "Okt-1-en", "Non-1-en", "Dec-1-en"];
 
 /* Spezial-Szenen (eigene Builder statt Formeln) */
 function szeneGitter16(cx, cy) {
@@ -13197,7 +14490,8 @@ menuAufbauen();
 /* ---------- Eingabe: Maus + Touch ---------- */
 const pointers = new Map();
 let pinch = null;
-let pan3 = null; /* drei Finger = Canvas verschieben */
+let pan3 = null; /* drei Finger (2D) = Canvas verschieben */
+let rot3 = null; /* drei Finger (3D) = Molekül drehen */
 let lastTap = null;
 let lastDeleteT = 0;
 let lastPseSpawn = null;
@@ -13310,6 +14604,7 @@ canvas.addEventListener("pointerdown", (e) => {
       drag = null;
       pinch = null;
       pan3 = null;
+      rot3 = null;
     }
     return;
   }
@@ -13335,7 +14630,12 @@ canvas.addEventListener("pointerdown", (e) => {
   if (pointers.size === 3) {
     loeseDrag();
     pinch = null;
-    pan3 = { mid: mid3Of() }; /* DREI FINGER = Canvas verschieben */
+    if (typeof Raum !== "undefined" && Raum.an) {
+      /* DREI FINGER = Molekül drehen (3D-Lewis-Modus) — wie rechte Maustaste */
+      rot3 = { mid: mid3Of() };
+    } else {
+      pan3 = { mid: mid3Of() }; /* DREI FINGER = Canvas verschieben (Schalenmodell) */
+    }
     return;
   }
   if (pointers.size === 2) {
@@ -13385,7 +14685,20 @@ canvas.addEventListener("pointermove", (e) => {
     return;
   }
 
-  /* DREI FINGER: Canvas verschieben (alle Programme) */
+  /* DREI FINGER (3D-Modus): Molekül drehen — Mittelunkt der drei Finger
+     steuert Ansichtsdrehung wie die rechte Maustaste */
+  if (rot3 && pointers.size >= 3) {
+    const mid = mid3Of();
+    if (typeof Raum !== "undefined" && Raum.an) {
+      Raum.view.ry += (mid.x - rot3.mid.x) * ROT_FAKTOR;
+      Raum.view.rx = clamp(Raum.view.rx + (mid.y - rot3.mid.y) * ROT_FAKTOR, -1.45, 1.45);
+    }
+    rot3.mid = mid;
+    camGoal = null;
+    return;
+  }
+
+  /* DREI FINGER (2D): Canvas verschieben (alle Programme) */
   if (pan3 && pointers.size >= 3) {
     const mid = mid3Of();
     cam.x -= (mid.x - pan3.mid.x) / cam.z;
@@ -13484,7 +14797,10 @@ canvas.addEventListener("pointermove", (e) => {
 function endPointer(e) {
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
-  if (pointers.size < 3) pan3 = null;
+  if (pointers.size < 3) {
+    pan3 = null;
+    rot3 = null;
+  }
 
   if (palmPause) {
     if (pointers.size <= 1) palmPause = false;
@@ -13545,11 +14861,15 @@ function endPointer(e) {
       infoKarte.hidden = true;
       const Z = pseHit(drag.downW.x, drag.downW.y);
       if (Z) {
-        /* BAUSTEIN-PROGRAMM: PSE-Klick erzeugt Steine statt Atome */
+        /* BAUSTEIN-PROGRAMM: PSE-Klick erzeugt Steine statt Atome —
+           geordnet rechts neben dem PSE (siehe steinPlatz) */
         if (typeof Wertigkeit !== "undefined" && Wertigkeit.an) {
-          Wertigkeit.spawnAusPSE(Z, STAGE.x, STAGE.y);
-          /* Kamera mitnehmen, falls die Bühne gerade nicht sichtbar ist */
-          if (!stageVisible()) camGoal = fitRect(-20, -20, Math.max(PSE.w + 560, STAGE.x + 320), PSE.h + 40);
+          const neu = Wertigkeit.spawnAusPSE(Z);
+          /* Kamera mitnehmen, falls der neue Stein nicht sichtbar ist */
+          if (neu.length && !punktSichtbar(neu[0])) {
+            const s = neu[0];
+            camGoal = fitRect(-20, -20, Math.max(PSE.w + 560, s.x + 100), Math.max(PSE.h + 20, s.y + 100));
+          }
           drag = null;
           return;
         }
@@ -13945,6 +15265,11 @@ function applyLanguage() {
   document.getElementById("presetBtn").textContent = tr("Beispiele", "Examples");
   document.getElementById("btnPse").title = tr("Home: Kamera aufs Periodensystem (Startansicht)", "Home: camera to the periodic table (start view)");
   btnDi.title = tr("H, N, O, F, Cl … als Zweiatom-Molekül spawnen", "Spawn H, N, O, F, Cl … as diatomic molecules");
+  btnCam.title = tr("Kamera folgt: bei neuen Teilchen hinfliegen (ein/aus)", "Camera follows: fly to new particles (on/off)");
+  btnMagnet.title = tr(
+    "Magnet: Anziehung/Abstoßung durch Ladungen (Ionen, H-Brücken) ein/aus",
+    "Magnet: toggle attraction/repulsion from charges (ions, H-bonds)",
+  );
   btnCut.title = tr("Trennmodus: einzeln greifen, Bindungen reißen früher", "Cut mode: grab single atoms, bonds break earlier");
   document.getElementById("btnClear").title = tr("Bühne leeren", "Clear the stage");
   btnRaum.title = tr("3D-Lewis-Modus: Kugel-Stab mit VSEPR, Resonanz und Dativ-Bindungen", "3D Lewis mode: ball-and-stick with VSEPR, resonance and dative bonds");
@@ -13962,16 +15287,16 @@ function applyLanguage() {
       HELP_EN_HTML = HELP_DE_HTML;
       HELP_EN_HTML = HELP_EN_HTML
         .replace(/<h2>[\s\S]*?<\/h2>/, "<h2>How the workshop works</h2>")
-        .replace(/<h3>Navigation<\/h3>[\s\S]*?<\/p>/, "<h3>Navigation</h3><p><strong>Drag:</strong> drag empty space to pan. <strong>Touch:</strong> two fingers pan, pinch zooms. Mouse wheel zooms. The virtual touchpad only appears when touch is detected as input (one finger glides = pan, two fingers = zoom). <strong>3 fingers</strong> always pan the canvas. In 3D mode the <strong>right mouse button</strong> rotates. <strong>Ctrl+Z</strong> undoes structure changes (up to 40 steps).</p>")
-        .replace(/<h3>Atome holen<\/h3>[\s\S]*?<\/p>/, "<h3>Getting atoms</h3><p>Click an element in the periodic table. H, N, O, F, Cl, Br, I spawn as diatomic molecules when the molecule button is active. Double-click a cell cancels accidental double spawns.</p>")
+        .replace(/<h3>Navigation<\/h3>[\s\S]*?<\/p>/, "<h3>Navigation</h3><p><strong>Drag:</strong> drag empty space to pan. <strong>Touch:</strong> two fingers pan, pinch zooms. Mouse wheel zooms. The virtual touchpad only appears when touch is detected as input (one finger glides = pan, two fingers = zoom). <strong>3 fingers</strong> pan the canvas — in 3D mode they <strong>rotate the molecule</strong> (like the right mouse button). <strong>Ctrl+Z</strong> undoes structure changes (up to 40 steps).</p>")
+        .replace(/<h3>Atome holen<\/h3>[\s\S]*?<\/p>/, "<h3>Getting atoms</h3><p>Click an element in the periodic table. H, N, O, F, Cl, Br, I spawn as diatomic molecules when the molecule button is active. Double-click a cell cancels accidental double spawns. <strong>Ordered spawning:</strong> new particles appear at the very top directly right of the periodic table (at He height) and fill the row left to right. Every element/molecule carries an invisible <strong>spawn box</strong>: if a spot is blocked by a box, the next spot to the right is used; when the canvas edge is reached, spawning continues right next to the table <strong>below the blocking box</strong>. The area <strong>above the periodic table is a taboo zone</strong> — particles are neither moved nor rotated into it. <strong>Formulas and examples</strong> use the same grid — nothing is scattered randomly anymore. The <strong>camera button</strong> (photo camera) toggles whether the camera moves to every newly spawned/built particle — default: on.</p>")
         .replace(/<h3>Reaktionen<\/h3>[\s\S]*?<\/p>/, "<h3>Reactions</h3><p><strong>Nothing reacts on its own.</strong> Hold a group near another: a golden ring grows as a preview. Drag the held particle into a ring until it fills, then choose one of the offered products (structure preview, 2D or 3D). ESC cancels. The rule engine guarantees atom, charge and octet balance (pKa rule, ΔEN, known substances).</p>")
-        .replace(/<h3>Ionen<\/h3>[\s\S]*?<\/p>/, "<h3>Ions</h3><p>Drag a metal onto a nonmetal: electrons jump over visibly (Fe₂O₃, CuO …). Like ions repel, unlike ions attract.</p>")
+        .replace(/<h3>Ionen<\/h3>[\s\S]*?<\/p>/, "<h3>Ions</h3><p>Drag a metal onto a nonmetal: electrons jump over visibly (Fe₂O₃, CuO …). Like ions repel, unlike ions attract. The <strong>magnet button</strong> (horseshoe) toggles this attraction/repulsion on or off — hydrogen bonds included. Collisions always stay active.</p>")
         .replace(/<h3>Wasserstoffbrücken<\/h3>[\s\S]*?<\/p>/, "<h3>Hydrogen bonds</h3><p>An <strong>O–H / N–H</strong> (donor) near an <strong>O/N/F atom with a lone pair</strong> (acceptor) of a <em>different</em> molecule creates a dashed gold line and weak attraction. Water clusters align — explaining boiling point, surface tension and the density anomaly. Clicking an atom shows the molecule info card (name, VSEPR, polarity, occurrences).</p>")
         .replace(/<h3>Löschen &amp; Trennen<\/h3>[\s\S]*?<\/p>/, "<h3>Delete &amp; separate</h3><p><strong>Double-click/tap deletes an atom</strong> (right-click also). Bonds break on strong over-stretching; in cut mode (scissors) you grab single atoms and bonds break earlier. In brick mode a scissor tap cuts all connections of a brick, and double-click/double-tap deletes the brick. A new formula clears the stage automatically.</p>")
         .replace(/<h3>Baustein-Modus \(Wertigkeit\)<\/h3>[\s\S]*?<\/p>/, "<h3>Brick mode (valence)</h3><p>The brick button switches to a <strong>separate program</strong> (its icon becomes the shell symbol for the way back): the stage starts <strong>empty</strong> — one click in the periodic table gives <strong>exactly one</strong> brick (element molecules like O₂ are deliberately not built here). Each brick has a <strong>fixed role</strong>: <strong>RECEIVERS</strong> — all halogens, plus O, S and N, which <em>take up</em> electrons — show <strong>gaps</strong> carved <strong>inside the rectangle</strong>; <strong>DONORS</strong> — all metals, plus H, B, C, Si and P, which <em>give away</em> electrons — show <strong>pins</strong>, always with the same size and spacing; more pins = wider brick. <strong>No brick ever has pins and gaps at the same time,</strong> and only a donor fits onto a receiver: the donor below plugs its pins into the gaps of the receiver above it — two bricks of the same role (O+O, C+C …) never connect. When a pin fits into a gap and you release, the brick snaps; each brick allows as many bonds as its valence dictates. Free pins/gaps on a molecule are outlined in <strong>red</strong> (= unstable), unconnected molecules repel each other. The <strong>scissors</strong> cut connections, double-click deletes bricks, and the arrow button next to the table places a movable reaction arrow.</p>")
         .replace(/<h3>Formeln<\/h3>[\s\S]*?<\/p>/, "<h3>Formulas</h3><p>Type + Enter — including <strong>rings</strong> (C₆H₆ benzene, S₈, C₅H₅⁻) and ionic compounds (NaCl, Fe₂O₃, Al₂O₃). Electron experiment: click an empty shell slot to add an electron, click an electron to remove it.</p>")
         .replace(/<h3>Organische Namen \(IUPAC\)<\/h3>[\s\S]*?<\/p>/, "<h3>Organic names (IUPAC)</h3><p>German AND English names are recognised: <em>ethane, but-2-ene, propan-2-ol, butanal, cyclohexane, benzene, toluene, phenol, benzaldehyde</em> … Isomers via positions: <em>2-methylpropane</em>, <em>2,2-dimethylbutane</em>, <em>but-1-ene</em>. Trivial names like <em>acetone, acetic acid, citric acid, formaldehyde, isobutane</em> also work. Ethers and esters are not yet supported.</p>")
-        .replace(/<h3>3D-Lewis-Modus \(Würfel-Button\)<\/h3>[\s\S]*?<\/p>/, "<h3>3D Lewis mode (cube button)</h3><p>Molecules render as ball-and-stick with VSEPR geometry (hybridisation in the status bar on hover: sp³ · AX₄ · tetrahedral …). <strong>Drag empty space</strong> rotates, <strong>drag an atom</strong> moves the WHOLE molecule, mouse wheel zooms. Dot pairs on spheres are lone pairs. <strong>Resonance:</strong> benzene double bonds flip visibly. <strong>Deleting is heterolytic</strong> — the electron pair stays with the more electronegative partner.</p>")
+        .replace(/<h3>3D-Lewis-Modus \(Würfel-Button\)<\/h3>[\s\S]*?<\/p>/, "<h3>3D Lewis mode (cube button)</h3><p>Molecules render as ball-and-stick with VSEPR geometry (hybridisation in the status bar on hover: sp³ · AX₄ · tetrahedral …). <strong>Drag</strong> pans the view, mouse wheel zooms, the <strong>right mouse button</strong> or <strong>three fingers</strong> rotate the molecule. Dot pairs on spheres are lone pairs. <strong>Resonance:</strong> benzene double bonds flip visibly. <strong>Deleting is heterolytic</strong> — the electron pair stays with the more electronegative partner.</p>")
         .replace(/<h3>Brønsted-Säure-Base<\/h3>[\s\S]*?<p>\s*Am schnellsten[\s\S]*?<\/p>/, "<h3>Brønsted acid-base</h3><p>When an <strong>acid</strong> (HCl, H₂SO₄, acetic acid, citric acid, H₃O⁺ …) approaches a <strong>base</strong> (H₂O, NH₃, OH⁻, acetate …) a proton visibly jumps: the H detaches with a pulse ring, flies as H⁺ and docks — the electron pair stays with the rest (anion). Direction follows the pKa rule. You can also <strong>drag a water O onto an acid-group H</strong> — the proton transfers instantly! Quick tests via the scenes: \"acid + water\", \"neutralisation\", \"citric acid + water\" and the water cluster.</p>")
         .replace(/<h3>Farblegende<\/h3>/, "<h3>Colour legend</h3>")
         .replace(/<h3>Graue Teilchen &amp; Tonne<\/h3>[\s\S]*?<\/p>/, "<h3>Grey particles &amp; tray</h3><p><strong>Grey = does not exist:</strong> free particles that cannot exist (single H, H⁺, OH⁺ …) are desaturated and dashed — in 2D and 3D. <strong>Tray</strong> (bottom left, transparent): reaction cards \"… rest to the tray\" create only the wanted product. Drag anything into it; click a chip to take it back.</p>")
@@ -14055,7 +15380,7 @@ const MOLEKUEL_DB = {
   H2O: ["Wasser", "Dipol mit Wasserstoffbrücken — Lösungsmittel des Lebens, Dichteanomalie.", "Water", "Dipole with hydrogen bonds — the solvent of life, density anomaly."],
   H2O2: ["Wasserstoffperoxid", "Bleich- und Desinfektionsmittel — instabile O–O-Bindung.", "Hydrogen peroxide", "Bleaching and disinfectant — unstable O–O bond."],
   CO2: ["Kohlenstoffdioxid", "Linear, unpolar — Atmungsprodukt, Treibhausgas.", "Carbon dioxide", "Linear, non-polar — respiration product, greenhouse gas."],
-  CO: ["Kohlenstoffmonoxid", "Unpolar, hochgiftig — blockiert O₂-Transport im Blut.", "Carbon monoxide", "Non-polar, highly toxic — blocks O₂ transport in blood."],
+  CO: ["Kohlenstoffmonoxid", "Kaum polar (μ ≈ 0,1 D), hochgiftig — blockiert O₂-Transport im Blut.", "Carbon monoxide", "Barely polar (μ ≈ 0.1 D), highly toxic — blocks O₂ transport in blood."],
   H3N: ["Ammoniak", "Trigonal-pyramidal, stark polar — Salmiakgeist, wichtige Base.", "NH₃", "Ammonia", "Trigonal-pyramidal, strongly polar — household ammonia, important base."],
   O2: ["Sauerstoff", "21 % der Luft — Doppelbindung, Atmung/Verbrennung.", "Oxygen", "21 % of air — double bond, respiration/combustion."],
   O3: ["Ozon", "Gewinkelt, polar — bodennah Schadstoff, oben Schutzschild.", "Ozone", "Bent, polar — pollutant near ground, shield up high."],
@@ -14076,7 +15401,7 @@ const MOLEKUEL_DB = {
   F2: ["Fluor", "Reaktivstes Element.", "Fluorine", "Most reactive element."],
   Br2: ["Brom", "Flüssig, rotbraun.", "Bromine", "Liquid, red-brown."],
   I2: ["Iod", "Feststoff, sublimiert violett — Stärke-Nachweis.", "Iodine", "Solid, sublimes violet — starch test."],
-  SF6: ["Schwefelhexafluorid", "Oktaedrisch — extrem inert, Isoliergas.", "Sulfur hexafluoride", "Octahedral — extremely inert, insulating gas."],
+  F6S: ["Schwefelhexafluorid", "Oktaedrisch — extrem inert, Isoliergas.", "SF₆", "Sulfur hexafluoride", "Octahedral — extremely inert, insulating gas."],
   BF3: ["Bortrifluorid", "Elektronenarm — klassische Lewis-Säure.", "Boron trifluoride", "Electron-poor — classic Lewis acid."],
   "H4N+": ["Ammonium-Ion", "Tetraedrisch — protoniertes Ammoniak, Dünger.", "NH₄⁺", "Ammonium ion", "Tetrahedral — protonated ammonia, fertiliser."],
   "H3O+": ["Oxonium-Ion", "Protoniertes Wasser — die eigentliche Säureform.", "H₃O⁺", "Oxonium ion", "Protonated water — the actual acid form."],
@@ -14085,7 +15410,7 @@ const MOLEKUEL_DB = {
   "NO3-": ["Nitrat-Ion", "Tetraedrisch — Dünger, Grundwasserthema.", "NO₃⁻", "Nitrate ion", "Tetrahedral — fertiliser, groundwater topic."],
   "O4P3-": ["Phosphat-Ion", "Tetraedrisch — Knochen, DNA, Dünger.", "PO₄³⁻", "Phosphate ion", "Tetrahedral — bones, DNA, fertiliser."],
   "CO32-": ["Carbonat-Ion", "Planar — Kalk, Muschelschalen.", "CO₃²⁻", "Carbonate ion", "Planar — lime, mussel shells."],
-  "ClO4-": ["Perchlorat-Ion", "Erweiterter Oktett am Cl.", "ClO₄⁻", "Perchlorate ion", "Expanded octet on Cl."],
+  "ClO4-": ["Perchlorat-Ion", "Erweitertes Oktett am Cl.", "ClO₄⁻", "Perchlorate ion", "Expanded octet on Cl."],
   NaCl: ["Natriumchlorid", "Kochsalz — Ionengitter, Schmelze/Lösung leitet.", "Sodium chloride", "Table salt — ionic lattice; melt/solution conducts."],
   KCl: ["Kaliumchlorid", "Dünger, Streusalz-Ersatz.", "Potassium chloride", "Fertiliser, alternative road salt."],
   MgCl2: ["Magnesiumchlorid", "Salzsole, Bindemittel.", "Magnesium chloride", "Salt brine, binder."],
@@ -14096,14 +15421,30 @@ const MOLEKUEL_DB = {
   CuO: ["Kupfer(II)-oxid", "Schwarzes Pigment — Nachweisreduktion zu Cu.", "Copper(II) oxide", "Black pigment — reduction to Cu."],
   Fe2O3: ["Eisen(III)-oxid", "Rost und Hämatit — rotes Erz.", "Iron(III) oxide", "Rust and haematite — red ore."],
   Al2O3: ["Aluminiumoxid", "Korund — Saphir und Rubin.", "Aluminium oxide", "Corundum — sapphire and ruby."],
-  C6H12: ["Cyclohexan", "Sesselform — Ring-Spannung fast null, unpolarer Treibstoff-Zusatz."],
-  C5H10: ["Cyclopentan", "Kleinster spannungsarmer Ring nach Cyclobutan."],
-  "NO2^-": ["Nitrit-Ion", "Pökelsalz (E 249–252) — mit Aminen → Nitrosamine.", "Nitrite ion", "Curing salt (E 249–252) — with amines → nitrosamines."],
-  "SO3^2-": ["Sulfit-Ion", "Schweflige Säure-Anion — Konservierungsstoff E 221–228.", "Sulfite ion", "Sulfurous-acid anion — preservative E 221–228."],
-  "MnO4^-": ["Permanganat-Ion", "Tiefviolett — Oxidationsmittel, Titration, 'Kaliumpermanganat'.", "Permanganate ion", "Deep violet — oxidiser, titration, 'potassium permanganate'."],
-  "Cr2O7^2-": ["Dichromat-Ion", "Orange, cancerogen — klassisches Redox-Reagenz.", "Dichromate ion", "Orange, carcinogenic — classic redox reagent."],
-  "ClO^-": ["Hypochlorit-Ion", "Aktivchlor in Desinfektions- und Bleichmitteln.", "Hypochlorite ion", "Active chlorine in disinfectants and bleach."],
-  "HCO3^-": ["Hydrogencarbonat-Ion", "Puffer im Blut, Natron (NaHCO₃), Sprudel.", "Hydrogencarbonate ion", "Buffer in blood, baking soda (NaHCO₃), sparkling water."],
+  C6H12: ["Hexen", "Strukturisomer dazu: Cyclohexan (Ring!).", "Hexene", "Structural isomer: cyclohexane (ring!)."],
+  "C6H12|Ring": ["Cyclohexan", "Sesselform — Ringspannung fast null, unpolarer Treibstoff-Zusatz.", "C₆H₁₂", "Cyclohexane", "Chair form — almost zero ring strain, non-polar fuel additive."],
+  "C5H10|Ring": ["Cyclopentan", "Kleinster weitgehend spannungsfreier Ring nach Cyclobutan.", "C₅H₁₀", "Cyclopentane", "Smallest largely strain-free ring after cyclobutane."],
+  "NO2-": ["Nitrit-Ion", "Pökelsalz (E 249–252) — mit Aminen → Nitrosamine.", "NO₂⁻", "Nitrite ion", "Curing salt (E 249–252) — with amines → nitrosamines."],
+  "O3S2-": ["Sulfit-Ion", "Schweflige Säure-Anion — Konservierungsstoff E 221–228.", "SO₃²⁻", "Sulfite ion", "Sulfurous-acid anion — preservative E 221–228."],
+  "MnO4-": ["Permanganat-Ion", "Tiefviolett — Oxidationsmittel, Titration, 'Kaliumpermanganat'.", "MnO₄⁻", "Permanganate ion", "Deep violet — oxidiser, titration, 'potassium permanganate'."],
+  "Cr2O72-": ["Dichromat-Ion", "Orange, cancerogen — klassisches Redox-Reagenz.", "Cr₂O₇²⁻", "Dichromate ion", "Orange, carcinogenic — classic redox reagent."],
+  "ClO-": ["Hypochlorit-Ion", "Aktivchlor in Desinfektions- und Bleichmitteln.", "ClO⁻", "Hypochlorite ion", "Active chlorine in disinfectants and bleach."],
+  "CHO3-": ["Hydrogencarbonat-Ion", "Puffer im Blut, Natron (NaHCO₃), Sprudel.", "HCO₃⁻", "Hydrogencarbonate ion", "Buffer in blood, baking soda (NaHCO₃), sparkling water."],
+  NH4Cl: ["Ammoniumchlorid", "Salmiak — Dünger, Elektrolyt.", "NH₄Cl", "Ammonium chloride", "Sal ammoniac — fertiliser, electrolyte."],
+  NaOH: ["Natriumhydroxid", "Natronlauge (fest) — Ätznatron, Seifenherstellung.", "NaOH", "Sodium hydroxide", "Caustic soda — soap making, drain cleaner."],
+  KOH: ["Kaliumhydroxid", "Kalilauge — Seifen, Elektrolyt in Alkalibatterien.", "KOH", "Potassium hydroxide", "Potash lye — soaps, alkaline battery electrolyte."],
+  "Ca(OH)2": ["Calciumhydroxid", "Löschkalk — Kalkmörtel, Kalkwasser (CO₂-Nachweis).", "Ca(OH)₂", "Calcium hydroxide", "Slaked lime — mortar, limewater (CO₂ test)."],
+  CaCO3: ["Calciumcarbonat", "Kalk — Muschelschalen, Kreide, Tropfstein.", "CaCO₃", "Calcium carbonate", "Lime — shells, chalk, stalactites."],
+  "Na2CO3": ["Natriumcarbonat", "Soda — Glas, Wasserenthärter.", "Na₂CO₃", "Sodium carbonate", "Soda ash — glass, water softener."],
+  "NaHCO3": ["Natriumhydrogencarbonat", "Natron — Backtriebmittel, Feuerlöscher.", "NaHCO₃", "Sodium bicarbonate", "Baking soda — leavening, fire extinguisher."],
+  "CaSO4": ["Calciumsulfat", "Gips — Baustoff, alabasterne Skulpturen.", "CaSO₄", "Calcium sulfate", "Gypsum — building material, alabaster."],
+  "NH4NO3": ["Ammoniumnitrat", "Stickstoffdünger — als Sprengstoff missbraucht.", "NH₄NO₃", "Ammonium nitrate", "Nitrogen fertiliser — abused as explosive."],
+  "CaN2O6": ["Calciumnitrat", "Norwegischer Salpeter — Kalkdünger.", "Ca(NO₃)₂", "Calcium nitrate", "Norwegian saltpetre — lime fertiliser."],
+  SO2: ["Schwefeldioxid", "Steigender Geruch — Konservierung E 220, Säureregen.", "SO₂", "Sulfur dioxide", "Pungent smell — preservative E 220, acid rain."],
+  SO3: ["Schwefeltrioxid", "Säureregen-Endstufe — mit Wasser → Schwefelsäure.", "SO₃", "Sulfur trioxide", "Acid-rain endpoint — with water → sulfuric acid."],
+  N2O: ["Distickstoffmonoxid", "Lachgas — Anästhesie, treibhauswirksam.", "N₂O", "Dinitrogen monoxide", "Laughing gas — anaesthesia, potent greenhouse gas."],
+  P4: ["Weißer Phosphor", "Tetraeder-P₄ — pyrophor, Lagerung unter Wasser.", "P₄", "White phosphorus", "Tetrahedral P₄ — pyrophoric, stored under water."],
+  "CHO3-": ["Hydrogencarbonat-Ion", "Amphoter: Puffer im Blut, Natron (NaHCO₃), Sprudel.", "HCO₃⁻", "Hydrogencarbonate ion", "Amphiprotic: blood buffer, baking soda, sparkling water."],
   CCl4: ["Tetrachlormethan", "Tetra — früher Fleckwasser, heute ozonschädlich verboten.", "Tetrachloromethane", "Carbon tet — former stain remover, now ozone-damaging, banned."],
   CHCl3: ["Chloroform", "Narkose-Pionier — heute als krebserzeugend eingestuft.", "Chloroform", "Anaesthesia pioneer — now classified as carcinogenic."],
 };
@@ -14132,25 +15473,79 @@ function summenFormel(members) {
     ladung += qOf(m);
   });
   const istMetall = (s) => METALS.has(ELBYSYM[s].cat);
-  let symbole;
-  if (Object.keys(n).some(istMetall)) {
-    symbole = Object.keys(n)
+  /* Salz-Schreibweise? Metall vorhanden ODER NH₄-Gruppe (NH₄Cl) —
+     kovalente Ladungsteilchen wie H₃O⁺ bleiben in Hill-Ordnung. */
+  const hatNH4 = !!(n.N && n.H && n.H === 4 * n.N);
+  const salz = members.some((m) => qOf(m) !== 0) && (Object.keys(n).some(istMetall) || hatNH4);
+  const zentralGruppe = ["S", "P", "C", "N", "Cl", "Br", "I", "Mn", "Cr", "Si"];
+  let teile;
+  if (salz) {
+    const rest = { ...n };
+    teile = [];
+    /* 1) Metalle (Schulnotation: CaSO₄, NaOH statt CaO4S) */
+    Object.keys(rest)
       .filter(istMetall)
       .sort()
-      .concat(
-        Object.keys(n)
-          .filter((s) => !istMetall(s))
-          .sort((x, y) => ELBYSYM[y].en - ELBYSYM[x].en),
-      );
+      .forEach((s) => {
+        teile.push(s + (rest[s] > 1 ? rest[s] : ""));
+        delete rest[s];
+      });
+    /* 2) Ammonium-Gruppe */
+    if (rest.N && rest.H && rest.H === 4 * rest.N) {
+      teile.push(rest.N > 1 ? "(NH4)" + rest.N : "NH4");
+      delete rest.N;
+      delete rest.H;
+    }
+    const zentren = Object.keys(rest).filter((s) => zentralGruppe.indexOf(s) >= 0).sort();
+    if (zentren.length === 1) {
+      const s = zentren[0];
+      const c = rest[s];
+      /* Säure-H vor der Anion-Gruppe (NaHCO₃, KHSO₄) */
+      if (rest.H) {
+        teile.push("H" + (rest.H > 1 ? rest.H : ""));
+        delete rest.H;
+      }
+      if (rest.O && rest.O % c === 0) {
+        const k = rest.O / c;
+        const gruppe = s + "O" + (k > 1 ? k : "");
+        teile.push(c > 1 ? "(" + gruppe + ")" + c : gruppe);
+        delete rest[s];
+        delete rest.O;
+      } else {
+        teile.push(s + (c > 1 ? c : ""));
+        delete rest[s];
+      }
+    } else if (zentren.length > 1) {
+      zentren.forEach((s) => {
+        teile.push(s + (rest[s] > 1 ? rest[s] : ""));
+        delete rest[s];
+      });
+    }
+    /* 3) Hydroxid-Gruppe (Ca(OH)₂), 4) Rest nach fallender EN */
+    if (!zentren.length && rest.O && rest.H && rest.O === rest.H) {
+      teile.push(rest.O > 1 ? "(OH)" + rest.O : "OH");
+      delete rest.O;
+      delete rest.H;
+    }
+    Object.keys(rest)
+      .sort((x, y) => ELBYSYM[y].en - ELBYSYM[x].en)
+      .forEach((s) => {
+        teile.push(s + (rest[s] > 1 ? rest[s] : ""));
+      });
   } else {
     const rang = (s) => (s === "C" ? 0 : s === "H" ? 1 : 2);
-    symbole = Object.keys(n).sort((x, y) => rang(x) - rang(y) || (x < y ? -1 : 1));
+    teile = Object.keys(n).sort((x, y) => rang(x) - rang(y) || (x < y ? -1 : 1)).map((s) => s + (n[s] > 1 ? n[s] : ""));
   }
-  const f = symbole.map((s) => s + (n[s] > 1 ? n[s] : "")).join("");
-  return { f: f, ladung: ladung };
+  return { f: teile.join(""), ladung: ladung };
 }
 function polaritaet(members) {
   if (members.some((m) => qOf(m) !== 0)) return tr("Ionenverbindung — Coulomb-Gitter", "Ionic compound — Coulomb lattice");
+  /* Ozon: gewinkelt, Bindungen zwischen GLEICHEN Elementen — der
+     Element-Dipol-Ansatz (ΔEN) sieht die Resonanz-Ladungstrennung
+     nicht; O₃ hat real μ ≈ 0,53 D → polar. */
+  if (members.length === 3 && members.every((m) => m.el.sym === "O")) {
+    return tr("polar — gewinkelt (Resonanz), μ ≈ 0,53 D", "polar — bent (resonance), μ ≈ 0.53 D");
+  }
   const inM = new Set(members.map((m) => m.id));
   let vx = 0,
     vy = 0;
@@ -14170,15 +15565,54 @@ function polaritaet(members) {
     ? tr("unpolar — Dipole heben sich auf", "non-polar — dipoles cancel out")
     : tr("polar — resultierender Dipol", "polar — net dipole");
 }
+/* Ring-Erkennung (für die Info-Karte: Cyclohexan vs. Hexen) */
+function hatRingIn(members) {
+  const inM = new Set(members.map((m) => m.id));
+  const adj = new Map();
+  members.forEach((m) => adj.set(m.id, []));
+  for (const b of bonds) {
+    if (b.type !== "cov") continue;
+    if (inM.has(b.a.id) && inM.has(b.b.id)) {
+      adj.get(b.a.id).push(b.b.id);
+      adj.get(b.b.id).push(b.a.id);
+    }
+  }
+  const seen = new Map();
+  for (const m of members) {
+    if (seen.has(m.id)) continue;
+    seen.set(m.id, null);
+    const stack = [[m.id, null]];
+    while (stack.length) {
+      const [id, par] = stack.pop();
+      for (const nb of adj.get(id)) {
+        if (nb === par) continue;
+        if (seen.has(nb)) return true;
+        seen.set(nb, id);
+        stack.push([nb, id]);
+      }
+    }
+  }
+  return false;
+}
 function zeigeInfo(a) {
   const members = bondComponent(a);
   const { f, ladung } = summenFormel(members);
-  const key = f + (ladung === 0 ? "" : (Math.abs(ladung) > 1 ? Math.abs(ladung) : "") + (ladung > 0 ? "+" : "-"));
-  const db = MOLEKUEL_DB[key];
+  const ladSuf = ladung === 0 ? "" : (Math.abs(ladung) > 1 ? Math.abs(ladung) : "") + (ladung > 0 ? "+" : "-");
+  let key = f + ladSuf;
+  const hatRing = hatRingIn(members);
+  /* Ring und Alken teilen sich dieselbe Summenformel (C₆H₁₂) —
+     die Cyclo-Einträge tragen deshalb den "|Ring"-Schlüssel. */
+  const db = hatRing ? MOLEKUEL_DB[key + "|Ring"] || MOLEKUEL_DB[key] : MOLEKUEL_DB[key];
   const za = zentralAtom(members);
-  document.getElementById("infoTitel").textContent = db ? (LANG === "en" && db[3] ? db[3] : db[0]) : tr("Unbenannte Verbindung", "Unnamed compound");
-  document.getElementById("infoFormel").textContent =
-    db && db[2] ? db[2] : f + (ladung === 0 ? "" : (Math.abs(ladung) > 1 ? Math.abs(ladung) : "") + (ladung > 0 ? "⁺" : "⁻"));
+  const formelPretty = f + (ladung === 0 ? "" : (Math.abs(ladung) > 1 ? Math.abs(ladung) : "") + (ladung > 0 ? "⁺" : "⁻"));
+  document.getElementById("infoTitel").textContent = db
+    ? LANG === "en"
+      ? db.length >= 5
+        ? db[3]
+        : db[2] || db[0]
+      : db[0]
+    : tr("Unbenannte Verbindung", "Unnamed compound");
+  document.getElementById("infoFormel").textContent = db && db.length >= 5 && db[2] ? db[2] : formelPretty;
   const z = document.getElementById("infoZeilen");
   z.textContent = "";
   const zeile = (l, w2) => {
@@ -14195,8 +15629,35 @@ function zeigeInfo(a) {
     tr("Atome · Bindungen", "Atoms · bonds"),
     members.length + " · " + members.reduce((s, m) => s + m.bonds.filter((b) => b.type === "cov").length, 0) / 2,
   );
+  /* Reale Bindungswinkel im 3D-Modus (aus den unverdrehten _off-Positionen) */
+  if (typeof Raum !== "undefined" && Raum.an) {
+    const nb = za.bonds
+      .filter((b) => b.type === "cov")
+      .map((b) => (b.a === za ? b.b : b.a))
+      .filter((p) => p && p._off);
+    if (nb.length >= 2 && za._off) {
+      const grad = [];
+      for (let i = 0; i < nb.length; i++) {
+        for (let j = i + 1; j < nb.length; j++) {
+          const u = [nb[i]._off.x - za._off.x, nb[i]._off.y - za._off.y, nb[i]._off.z - za._off.z];
+          const v = [nb[j]._off.x - za._off.x, nb[j]._off.y - za._off.y, nb[j]._off.z - za._off.z];
+          const lu = Math.hypot(u[0], u[1], u[2]) || 1;
+          const lv = Math.hypot(v[0], v[1], v[2]) || 1;
+          const w = (Math.acos(clamp((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv), -1, 1)) * 180) / Math.PI;
+          grad.push(w.toFixed(1) + "°");
+        }
+      }
+      if (grad.length) zeile(tr("Bindungswinkel", "Bond angles"), grad.join(" · "));
+    }
+  }
   const p = document.createElement("p");
-  p.textContent = db ? (LANG === "en" && db[4] ? db[4] : db[1]) : tr("Keine Datenbank-Info — freies Experimentiermolekül!", "No database info — free experimental molecule!");
+  p.textContent = db
+    ? LANG === "en"
+      ? db.length >= 5
+        ? db[4]
+        : db[3] || db[1]
+      : db[1]
+    : tr("Keine Datenbank-Info — freies Experimentiermolekül!", "No database info — free experimental molecule!");
   z.appendChild(p);
   infoKarte.hidden = false;
 }
