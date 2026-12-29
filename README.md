@@ -21,6 +21,8 @@ Works best with the Chrome Webbrowser!
 -----------------------------------------------------------------------------------------
 Patch-Notes
 
+pse 0.6.0 redone the UI. Added Orbital-Shells Mode. Reworked some chemical logic.
+
 kritzelkoenig 0.0.1 added a new game called kritzelkoenig und nochalk.ch/kritzelkoenig
 
 pse 0.4.0 added englisch language. Added different PSE styles. Added valency mode, via lego like blocks. Added first 3 periods as example.
