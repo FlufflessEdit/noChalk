@@ -21,6 +21,8 @@ Works best with the Chrome Webbrowser!
 -----------------------------------------------------------------------------------------
 Patch-Notes
 
+2.3.0 reworked the UI and the onscreen keyboard.
+
 pse 0.6.0 redone the UI. Added Orbital-Shells Mode. Reworked some chemical logic.
 
 kritzelkoenig 0.0.1 added a new game called kritzelkoenig und nochalk.ch/kritzelkoenig
