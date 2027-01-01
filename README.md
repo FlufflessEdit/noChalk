@@ -21,6 +21,8 @@ Works best with the Chrome Webbrowser!
 -----------------------------------------------------------------------------------------
 Patch-Notes
 
+2.4.0 I changed my workflow and therefor the libraries were not correctly implemented in the 2.3.0 release. Everything works now. Also I tweaked the language change.
+
 2.3.0 reworked the UI and the onscreen keyboard.
 
 pse 0.6.0 redone the UI. Added Orbital-Shells Mode. Reworked some chemical logic.
