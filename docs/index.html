@@ -3960,7 +3960,7 @@ body[data-mode="select"][data-selstyle="rect"] #viewport {
           </svg></button
       ></span>
       <div id="topRight">
-        <button class="tb" id="appsBtn" title="noChalk apps — Feliz, PSE, Kritzelkoenig">
+        <button class="tb" id="appsBtn" title="noChalk apps — Feliz, PSE, Kritzelduell">
           <svg class="ic"><use href="#i-apps" /></svg>
         </button>
         <button
@@ -5360,7 +5360,7 @@ function toggleAppsMenu() {
   [
     ["i-feliz", "0 0 48 48", "Feliz", "http://nochalk.ch/feliz"],
     ["i-pse", "0 0 24 24", "PSE", "http://nochalk.ch/pse"],
-    ["i-crown", "0 0 24 24", "Kritzelkoenig", "http://nochalk.ch/kritzelkoenig"],
+    ["i-crown", "0 0 24 24", "Kritzelduell", "http://nochalk.ch/kritzelduell"],
   ].forEach(([ic, vb, label, href]) => {
     const a = el("a", "app-row");
     a.href = href;
@@ -6193,7 +6193,7 @@ function welcomeNote() {
 }
 
 /* the welcome modal dims the whole app — but the ≡ apps button must stay
-   reachable (its menu carries the feliz/PSE/Kritzelkoenig links now; the
+   reachable (its menu carries the feliz/PSE/Kritzelduell links now; the
    language flag lives in the card itself). The overlay forwards a click
    whose real target underneath is the button: hide the overlay from
    hit-testing for one elementFromPoint query, then replay the click (a
@@ -19089,7 +19089,7 @@ async function saveNbBlob(blob, name) {
         box navigates slides (click/arrows/swipe), plays embedded video and
         audio and runs click-stepped entrance/exit animations
    v18: top bar reworked — settings gear (snap, page background, theme,
-        language) left of the ?, ≡ apps menu (Feliz, PSE, Kritzelkoenig),
+        language) left of the ?, ≡ apps menu (Feliz, PSE, Kritzelduell),
         About on the wordmark; the undo and keyboard buttons left the
         toolbar, the ⌨ button docks the board beside the clock widget
    v19: settings gear — language flag first, page background controls
@@ -19270,7 +19270,7 @@ const GUIDE_HTML = `<style>
 <li>${IC.down} Ctrl+S saves to the .noChalk.zip file — only the small tail is rewritten, so even big notebooks save in milliseconds. The button also offers <b>Save a copy</b> and <b>Save for sharing</b>.</li>
 <li>${IC.up} Open loads another notebook (this one is saved first). ${IC.plus} New picks a fresh file.</li>
 <li>Status strip: the filename sits there; red means unsaved for more than 5 minutes.</li>
-<li>${IC.panel} page list · ${IC.expand} fullscreen — saved with the notebook. The <b>gear button</b> left of the ? gathers the settings: a flag for the language, sun/moon for light and dark, the magnet for the 24 px grid snap, the page-background block — four texture previews beside a 2×2 colour grid, its first slot pure white, and holding a colour slot recolours it — the box-button size and the 3-finger pan speed, both as icon sliders. The <b>≡ apps button</b> beside it links Feliz, PSE and Kritzelkoenig; a click on the <b>noChalk</b> wordmark shows the About. Unpinned, the top bar hides until the mouse touches the very top. When in touchscreen mode, 3 finger double tap hides the bar (and unpins it) or shows it pinned again.</li>
+<li>${IC.panel} page list · ${IC.expand} fullscreen — saved with the notebook. The <b>gear button</b> left of the ? gathers the settings: a flag for the language, sun/moon for light and dark, the magnet for the 24 px grid snap, the page-background block — four texture previews beside a 2×2 colour grid, its first slot pure white, and holding a colour slot recolours it — the box-button size and the 3-finger pan speed, both as icon sliders. The <b>≡ apps button</b> beside it links Feliz, PSE and Kritzelduell; a click on the <b>noChalk</b> wordmark shows the About. Unpinned, the top bar hides until the mouse touches the very top. When in touchscreen mode, 3 finger double tap hides the bar (and unpins it) or shows it pinned again.</li>
 <li>The <b>floating clock</b> bottom-right: click to expand into a minutes timer — ▶ starts it, a ring drains green to red, a gentle bell rings at zero. On touch screens the <b>⌨ button</b>, the touchpad and the pen ↔ eraser button join the clock as one widget — the buttons keep their height when the timer panel opens, and the keyboard docks beside it, sized by its top-left corner grip.</li>
 <li>This Guide is a section in the notebook: the ? button rebuilds it after updates. The <b>Tutorial</b> button on the start prompt walks you through live.</li>
 </ul>
@@ -19578,7 +19578,7 @@ const TOUR = [
     Below sits the <b>page background</b> — four textures beside four colour slots; hold a colour to give its slot a new one.<br>
     The two sliders size the <b>box buttons</b> (copy, pin, delete) and set the <b>3-finger pan speed</b> — hover or tap their icons for an explanation. The keyboard needs no setting: it always comes with touch, and its top-left corner drags it to size. All saved with the notebook.<br>
     <br>
-    The <b>≡ button</b> beside it links the noChalk apps: Feliz, PSE and Kritzelkoenig.<br>
+    The <b>≡ button</b> beside it links the noChalk apps: Feliz, PSE and Kritzelduell.<br>
     <br>
     The <b>noChalk</b> wordmark shows the About.`,
   },
@@ -20359,7 +20359,7 @@ window.NOCHALK_DE = {
     "noChalk — home": "noChalk — Startseite",
     "Show / hide the page list (moves into the toolbar while hidden)": "Seitenliste ein-/ausblenden (wandert bei ausgeblendeter Liste in die Werkzeugleiste)",
     "Open the noChalk Guide — a section inside this notebook": "Die noChalk-Anleitung öffnen — ein Abschnitt in diesem Notizbuch",
-    "Save to this notebook's file — Ctrl+S. Unsaved changes show in the strip above; red after 5 minutes": "In die Datei dieses Notizbuchs speichern — Strg+S. Ungespeicherte Änderungen zeigt die Leiste oben an; ab 5 Minuten rot",
+    "Save to this notebook's file — Ctrl+S. Unsaved changes show in the strip above; red after 5 minutes": "In die Datei dieses Notizbuchs speichern — Strg+S.",
     "Open another notebook file — the current one is saved first": "Eine andere Notizbuch-Datei öffnen — das aktuelle Notizbuch wird zuerst gespeichert",
     "Create a new notebook — pick where its file lives; the current one is saved first": "Neues Notizbuch anlegen — Speicherort der Datei wählen; das aktuelle Notizbuch wird zuerst gespeichert",
     Fullscreen: "Vollbild",
@@ -20450,7 +20450,7 @@ window.NOCHALK_DE = {
     "Pen only — fingers never draw: one finger pans, two pinch-zoom": "Nur Stift — Finger zeichnen nie: ein Finger schwenkt, zwei kneifen zum Zoomen",
     /* ---- settings menu (gear button) + apps menu + impressum ---- */
     "Settings — language, snap, page background, theme, box buttons, 3-finger pan. Saved with this notebook": "Einstellungen — Sprache, Raster, Seitenhintergrund, Design, Box-Knöpfe, 3-Finger-Schwenken. Wird mit diesem Notizbuch gespeichert",
-    "noChalk apps — Feliz, PSE, Kritzelkoenig": "noChalk-Apps — Feliz, PSE, Kritzelkoenig",
+    "noChalk apps — Feliz, PSE, Kritzelduell": "noChalk-Apps — Feliz, PSE, Kritzelduell",
     "noChalk apps": "noChalk-Apps",
     "Snap to a 24 px grid": "Am 24-px-Raster ausrichten",
     "Page background": "Seitenhintergrund",
@@ -20988,7 +20988,7 @@ window.NOCHALK_DE = {
     Darunter liegt der <b>Seitenhintergrund</b> — vier Muster neben vier Farbplätzen; eine Farbe halten, um ihren Platz neu einzufärben.<br>
     Die beiden Schieberegler stellen die <b>Box-Knöpfe</b> (Kopieren, Anpinnen, Löschen) und die <b>3-Finger-Schwenkgeschwindigkeit</b> ein — die Symbole erklären sich bei kurzem Darüberhalten oder Antippen. Die Tastatur braucht keine Einstellung: Sie kommt immer mit der Touch-Eingabe, und ihre obere linke Ecke skaliert sie per Zug. Alles wird mit dem Notizbuch gespeichert.<br>
     <br>
-    Der <b>≡-Knopf</b> daneben verlinkt die noChalk-Apps: Feliz, PSE und Kritzelkoenig.<br>
+    Der <b>≡-Knopf</b> daneben verlinkt die noChalk-Apps: Feliz, PSE und Kritzelduell.<br>
     <br>
     Das Wortzeichen <b>noChalk</b> zeigt das Impressum.`,
     },
@@ -21117,7 +21117,7 @@ window.NOCHALK_DE.guideHtml = `<style>
 <li>${"<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M12 4v11M7.5 11.5 12 16l4.5-4.5M5 20h14\"/></svg>"} Strg+S speichert in die .noChalk.zip-Datei — nur der kleine Schwanz wird neu geschrieben, selbst große Notizbücher speichern in Millisekunden. Der Knopf bietet auch <b>Kopie speichern</b> und <b>Zum Teilen speichern</b>.</li>
 <li>${"<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M12 20V9M7.5 12.5 12 8l4.5 4.5M5 4h14\"/></svg>"} Öffnen lädt ein anderes Notizbuch (dieses wird zuerst gespeichert). ${"<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"/></svg>"} Neu wählt eine frische Datei.</li>
 <li>Statusleiste: dort steht der Dateiname; rot heißt länger als 5 Minuten ungespeichert.</li>
-<li>${"<svg class=\"ic\" viewBox=\"0 0 24 24\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M9.5 4.5v15\"/></svg>"} Seitenliste · ${"<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/></svg>"} Vollbild — wird mit dem Notizbuch gespeichert. Der <b>Zahnrad-Knopf</b> links vom ? sammelt die Einstellungen: eine Flagge für die Sprache, Sonne/Mond für hell und dunkel, der Magnet für das 24-px-Raster, der Seitenhintergrund-Block — vier Muster-Vorschauen neben einem 2×2-Farbraster, sein erster Platz pures Weiß, und eine Farbe halten färbt ihren Platz neu —, die Knopfgröße der Boxen und die 3-Finger-Schwenkgeschwindigkeit, beide als Icon-Schieberegler. Der <b>≡-Knopf</b> daneben verlinkt Feliz, PSE und Kritzelkoenig; ein Klick auf das Wortzeichen <b>noChalk</b> zeigt das Impressum. Ohne Pin versteckt sich die obere Leiste, bis die Maus den obersten Rand berührt. Im Touchscreen-Modus blendet ein Doppel-Tipp mit drei Fingern die Leiste aus (und löst den Pin) oder zeigt sie wieder an.</li>
+<li>${"<svg class=\"ic\" viewBox=\"0 0 24 24\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M9.5 4.5v15\"/></svg>"} Seitenliste · ${"<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/></svg>"} Vollbild — wird mit dem Notizbuch gespeichert. Der <b>Zahnrad-Knopf</b> links vom ? sammelt die Einstellungen: eine Flagge für die Sprache, Sonne/Mond für hell und dunkel, der Magnet für das 24-px-Raster, der Seitenhintergrund-Block — vier Muster-Vorschauen neben einem 2×2-Farbraster, sein erster Platz pures Weiß, und eine Farbe halten färbt ihren Platz neu —, die Knopfgröße der Boxen und die 3-Finger-Schwenkgeschwindigkeit, beide als Icon-Schieberegler. Der <b>≡-Knopf</b> daneben verlinkt Feliz, PSE und Kritzelduell; ein Klick auf das Wortzeichen <b>noChalk</b> zeigt das Impressum. Ohne Pin versteckt sich die obere Leiste, bis die Maus den obersten Rand berührt. Im Touchscreen-Modus blendet ein Doppel-Tipp mit drei Fingern die Leiste aus (und löst den Pin) oder zeigt sie wieder an.</li>
 <li>Die <b>schwebende Uhr</b> unten rechts: klicken klappt sie zu einem Minuten-Timer auf — ▶ startet ihn, ein Ring wechselt von Grün nach Rot, eine sanfte Glocke klingelt bei null. Auf Touchscreens gesellen sich der <b>⌨-Knopf</b>, das Touchpad und der Stift-↔-Radierer-Knopf zur Uhr — die Knöpfe behalten ihre Höhe, wenn das Timer-Panel aufgeklappt wird, und die Tastatur dockt daneben an — ihre Größe bestimmt der Griff an ihrer oberen linken Ecke.</li>
 <li>Diese Anleitung ist ein Abschnitt im Notizbuch: der ?-Knopf baut sie nach Updates neu. Der <b>Tutorial</b>-Knopf im Startfenster führt dich live durch.</li>
 </ul>
