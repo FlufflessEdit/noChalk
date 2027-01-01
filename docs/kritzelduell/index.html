@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1b">
+<meta name="color-scheme" content="dark">
+<title>Kritzelduell</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%23d4d4d4"/><path d="M12 44c6-18 10 6 16-10s8 14 14-6" fill="none" stroke="%231b1b1b" stroke-width="6" stroke-linecap="round"/></svg>'>
+<style>
+:root{
+  --bg:#1b1b1b; --panel:#242424; --panel2:#3f3f3f; --paper:#464646; --ch:#565656;
+  --ink:#d4d4d4; --ink2:#979797; --acc:#b3b3b3;
+  --hov:rgba(255,255,255,.08); --inv:#d4d4d4; --invtx:#1b1b1b; --sel:rgba(255,255,255,.16);
+  --ok:#4c8a4c; --err:#b3271d; /* noChalk: Erfolg / Löschen-Rot */
+  --mono:"Roboto Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --sans:Roboto,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --liq:#4c8a4c; --fillp:100%; /* Timer-Flüssigkeit */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background-color:var(--bg); color:var(--ink); font-family:var(--sans); font-size:14px;
+  overflow:hidden; height:100vh; height:100dvh;
+  display:flex; flex-direction:column;
+  padding-top:60px; /* 48 px Topbar + 12 px Abstand (noChalk) */
+  -webkit-font-smoothing:antialiased;
+  -webkit-user-select:none; user-select:none; touch-action:manipulation;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---------- Topbar (noChalk chrome) ---------- */
+#topbar{position:fixed;top:0;left:0;right:0;height:48px;z-index:60;
+  display:flex;align-items:center;padding:0 10px;background:var(--panel);user-select:none}
+#topbar .word{font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--ink);
+  cursor:pointer;padding:4px 6px;border-radius:6px}
+#topbar .word:hover{background:var(--hov)}
+#topRight{margin-left:auto;display:flex;align-items:center;gap:6px}
+#topbar .tb{width:32px;height:32px;border:0;background:none;border-radius:8px;cursor:pointer;
+  color:var(--ink);display:flex;align-items:center;justify-content:center}
+#topbar .tb:hover{background:var(--hov)}
+#topbar .tb svg{width:17px;height:17px}
+#helpBtn{font-weight:700;font-size:15px}
+.iconBtn{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink);
+  transition:background .15s}
+.iconBtn:hover{background:var(--hov)}
+.iconBtn svg{width:17px;height:17px}
+.qmark{font-weight:700;font-size:15px;line-height:1}
+
+/* ---------- Team bar (Feliz chips) ---------- */
+.teamBar{display:flex;gap:10px;padding:0 16px 12px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:9px;background:var(--panel);
+  border-radius:9px;padding:7px 14px 7px 10px;font-weight:600;font-size:.95rem;color:var(--ink);
+  animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.chip .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.chip b{font-family:var(--mono);font-weight:700;font-size:1.02rem;color:var(--ink)}
+.chip.active{background:var(--inv);color:var(--invtx)}
+.chip.active b{color:var(--invtx)}
+
+/* ---------- Stage / canvas ---------- */
+.stage{position:relative;flex:1;min-height:0}
+#board{position:absolute;inset:0;width:100%;height:100%;display:block;
+  touch-action:none;cursor:crosshair}
+
+/* Timer: Ziffern wie ein mit Flüssigkeit gefülltes Glas (noChalk) */
+.timerwrap{position:absolute;top:14px;left:16px;z-index:6;pointer-events:none;transition:opacity .35s}
+.timerwrap.idle{opacity:.45}
+.tliquid{position:relative;font-family:var(--mono);font-weight:700;font-size:4.5rem;
+  line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.tghost{color:var(--ch)} /* das leere Glas */
+.tliq{position:absolute;inset:0; /* die Flüssigkeit */
+  background-image:linear-gradient(to top,
+    var(--liq) 0%,var(--liq) calc(var(--fillp) - 2.5%),
+    rgba(255,255,255,.32) var(--fillp),transparent var(--fillp));
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent}
+.timerwrap.low .tliquid{animation:tpulse .9s infinite}
+@keyframes tpulse{50%{transform:scale(1.06)}}
+
+/* Wort & Abdeckung */
+.wordWrap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+  max-width:92%;pointer-events:none;z-index:5}
+.wordText{font-size:16px;line-height:1.3;color:var(--ink);background:var(--panel);
+  border-radius:9px;padding:8px 16px;text-align:center;font-weight:700;
+  box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.wordCover{position:absolute;inset:-2px;border-radius:11px;background:var(--panel2);
+  border:2px dashed var(--ch);display:grid;place-items:center;color:var(--ink2);
+  cursor:pointer;pointer-events:auto;touch-action:none;transition:opacity .25s ease}
+.wordCover svg{width:17px;height:17px}
+
+/* Wortwahl: drei verdeckte Karten (1/2/3 Gewichte) */
+.wordChoices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+.choiceCard{display:flex;align-items:center;justify-content:center;gap:3px;min-width:96px;
+  padding:14px 16px;border-radius:9px;background:var(--panel2);border:2px dashed var(--ch);
+  color:var(--ink2);cursor:pointer;touch-action:none;transition:transform .15s,color .15s}
+.choiceCard:hover{color:var(--ink);transform:translateY(-2px)}
+.choiceCard svg{width:16px;height:16px}
+
+/* ---------- Toolbar ---------- */
+.toolbar{position:relative}
+.toolbarInner{display:flex;justify-content:center;padding:8px 16px 16px}
+.actionBox{display:flex;gap:14px}
+.actBtn{width:56px;height:56px;border-radius:8px;display:grid;place-items:center;
+  cursor:pointer;color:#f6f2ea;transition:transform .12s,filter .15s}
+.actBtn svg{width:28px;height:28px}
+.actBtn.check{background:var(--ok)}
+.actBtn.cross{background:var(--err)}
+.actBtn:hover{filter:brightness(1.12)}
+.actBtn:active{transform:scale(.94)}
+.actBtn.cross:not(.hidden){animation:pop .25s ease}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.hidden{display:none !important}
+
+/* ---------- Modals (Feliz wcard) ---------- */
+.overlay{position:fixed;inset:0;background:rgba(27,27,27,.72);backdrop-filter:blur(3px);
+  display:grid;place-items:center;z-index:50;padding:16px}
+.modal{background:var(--panel);border-radius:12px;
+  width:min(460px,100%);max-height:min(86vh,700px);display:flex;flex-direction:column;
+  box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.modal.wide{width:min(580px,100%)}
+.modalHead{display:flex;align-items:center;justify-content:space-between;
+  padding:20px 22px 10px}
+.modalHead h2{font-size:1.25rem;font-weight:800}
+.modalBody{padding:6px 22px 22px;overflow:auto;display:flex;flex-direction:column;gap:18px}
+.optRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.optLabel{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink2);font-weight:600}
+.optVal{font-family:var(--mono);font-size:.85rem;color:var(--ink2);min-width:44px;
+  text-align:right;font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:34px;height:34px;border-radius:6px;background:var(--paper);
+  color:var(--ink);font-size:18px;display:grid;place-items:center;transition:background .15s}
+.stepper button:hover{background:var(--ch)}
+.stVal{min-width:52px;text-align:center;font-family:var(--mono);font-weight:700;
+  font-variant-numeric:tabular-nums}
+.seg{display:flex;background:var(--panel2);border-radius:9px;padding:3px;gap:3px}
+.seg button{padding:7px 14px;border-radius:7px;color:var(--ink2);
+  font-size:.85rem;font-weight:600;transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button.active{background:var(--inv);color:var(--invtx)}
+input[type=range]{accent-color:var(--ink);width:150px}
+.rangeCtl{display:flex;align-items:center;gap:10px}
+.ghostBtn{width:100%;display:inline-flex;align-items:center;justify-content:center;
+  padding:10px 18px;border-radius:8px;background:var(--panel2);
+  font-weight:600;font-size:.93rem;transition:background .15s,transform .15s}
+.ghostBtn:hover{background:var(--paper);transform:translateY(-1px)}
+/* Sprachwahl in den Optionen (ganz oben): Flagge der Zielsprache */
+.langBtn{display:flex;align-items:center;padding:6px 12px;border-radius:8px;
+  background:var(--panel2);transition:background .15s}
+.langBtn:hover{background:var(--paper)}
+.langBtn svg{width:27px;height:18px;border-radius:2px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+
+/* Über-Box: Dropdown direkt unter dem Namen oben links */
+.impDrop{position:fixed;top:54px;left:10px;z-index:58;width:max-content;
+  max-width:calc(100vw - 20px);background:var(--panel);border:1px solid var(--ch);
+  border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:drop .16s ease}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.impHead{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px 14px 8px}
+.impHead h2{font-size:1.05rem;font-weight:800}
+.impBody{display:flex;flex-direction:column;gap:9px;padding:4px 14px 14px}
+.impLine{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.impLabel{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);font-weight:600;flex:none}
+.impVal{font-size:.92rem;color:var(--ink);overflow-wrap:anywhere}
+.impVal a{color:var(--ink)}
+.mono{font-family:var(--mono)}
+.helpBody h3{font-size:.82rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink2);font-weight:600;margin:16px 0 8px}
+.helpBody h3:first-child{margin-top:0}
+.helpBody p,.helpBody li{font-size:.92rem;color:var(--ink);line-height:1.55}
+.helpBody ul{padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.helpBody b{color:var(--ink)}
+
+/* ---------- Toast (Feliz) ---------- */
+.toast{position:fixed;left:50%;top:60px;transform:translate(-50%,-8px);
+  background:var(--panel2);color:var(--ink);padding:10px 18px;border-radius:9px;
+  font-size:.95rem;border-left:3px solid var(--acc);
+  box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.3s;
+  z-index:60;max-width:80vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:640px){
+  #topbar .word{font-size:16px}
+  .actBtn{width:52px;height:52px}
+  .actBtn svg{width:26px;height:26px}
+  input[type=range]{width:130px}
+  .choiceCard{min-width:82px;padding:11px 12px}
+  .choiceCard svg{width:14px;height:14px}
+}
+
+/* Scrollbars (noChalk) */
+.modalBody::-webkit-scrollbar{width:10px}
+.modalBody::-webkit-scrollbar-thumb{background:var(--ch);border-radius:6px}
+.modalBody::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span class="word" id="brandName" data-i18n-title="imprint" role="button" tabindex="0">Kritzelduell</span>
+  <div id="topRight">
+    <button class="tb" id="btnOpt" data-i18n-title="options" aria-label="Optionen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+	<button class="tb" id="btnHelp" data-i18n-title="help" aria-label="Hilfe"><b class="qmark">?</b></button>
+    <button class="tb" id="btnFs" aria-label="Vollbild">
+      <svg id="fsMax" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/></svg>
+      <svg id="fsMin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+    </button>
+    
+  </div>
+</div>
+
+<div class="teamBar" id="teamBar"></div>
+
+<main class="stage" id="stage">
+  <canvas id="board"></canvas>
+  <div class="timerwrap idle" id="timerWrap">
+    <div class="tliquid"><span class="tghost" id="timerGhost">30</span><span class="tliq" id="timerNum">30</span></div>
+  </div>
+  <div class="wordWrap">
+    <div class="wordChoices hidden" id="wordChoices"></div>
+    <div class="wordText" id="wordText">&mdash;</div>
+    <div class="wordCover" id="wordCover" data-i18n-title="coverTitle" role="button" aria-label="Wort aufdecken">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+    </div>
+  </div>
+</main>
+
+<footer class="toolbar">
+  <div class="toolbarInner">
+    <div class="actionBox">
+      <button class="actBtn check" id="btnCheck" data-i18n-title="checkTitle" aria-label="Richtig geraten">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+      <button class="actBtn cross hidden" id="btnCross" data-i18n-title="crossTitle" aria-label="Nicht geraten">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<!-- Optionen -->
+<div class="overlay hidden" id="optOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modalHead"><h2 data-i18n="options">Optionen</h2>
+      <button class="iconBtn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modalBody">
+      <div class="optRow"><span class="optLabel" data-i18n="settingsLang">Sprache</span>
+        <button class="langBtn" id="btnLang" data-i18n-title="langSwitch" aria-label="Sprache wechseln">
+          <svg id="flagDe" viewBox="0 0 24 16" xmlns="http://www.w3.org/2000/svg" style="display:none"><rect width="24" height="16" fill="#000"/><rect y="5.33" width="24" height="5.34" fill="#dd0000"/><rect y="10.67" width="24" height="5.33" fill="#ffce00"/></svg>
+          <svg id="flagEn" viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#C8102E" stroke-width="4"/><rect x="22" width="16" height="40" fill="#fff"/><rect y="12" width="60" height="16" fill="#fff"/><rect x="26" width="8" height="40" fill="#C8102E"/><rect y="16" width="60" height="8" fill="#C8102E"/></svg>
+        </button>
+      </div>
+      <div class="optRow"><span class="optLabel" data-i18n="settingsTeams">Anzahl Teams</span>
+        <div class="stepper"><button id="teamsMinus">&minus;</button><span class="stVal" id="teamsVal">2</span><button id="teamsPlus">+</button></div>
+      </div>
+      <div class="optRow"><span class="optLabel" data-i18n="settingsTime">Zeit pro Wort (Sekunden)</span>
+        <div class="stepper"><button id="timeMinus">&minus;</button><span class="stVal" id="timeVal">30</span><button id="timePlus">+</button></div>
+      </div>
+      <div class="optRow"><span class="optLabel" data-i18n="penSize">Stiftdicke</span>
+        <div class="rangeCtl"><input type="range" id="penRange" min="1" max="30" step="1"><span class="optVal" id="penVal">4</span></div>
+      </div>
+      <div class="optRow"><span class="optLabel" data-i18n="wordFont">Schriftgröße des Wortes</span>
+        <div class="rangeCtl"><input type="range" id="fontRange" min="10" max="60" step="1"><span class="optVal" id="fontVal">16 px</span></div>
+      </div>
+      <div class="optRow"><span class="optLabel" data-i18n="coverTrans">Transparenz der Abdeckung</span>
+        <div class="rangeCtl"><input type="range" id="coverRange" min="0" max="100" step="5"><span class="optVal" id="coverVal">30 %</span></div>
+      </div>
+      <button class="ghostBtn" id="btnResetScores" data-i18n="resetScores">Punkte zurücksetzen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hilfe -->
+<div class="overlay hidden" id="helpOverlay">
+  <div class="modal wide" role="dialog" aria-modal="true">
+    <div class="modalHead"><h2 data-i18n="help">Hilfe</h2>
+      <button class="iconBtn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modalBody"><div class="helpBody" id="helpBody"></div></div>
+  </div>
+</div>
+
+<!-- Über -->
+<div class="impDrop hidden" id="impOverlay" role="dialog" aria-labelledby="impTitle">
+  <div class="impHead"><h2 id="impTitle" data-i18n="imprint">Über</h2>
+    <button class="iconBtn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+  <div class="impBody">
+    <div class="impLine"><span class="impLabel" data-i18n="impVersion">Version</span><span class="impVal mono" id="impVer"></span></div>
+    <div class="impLine"><span class="impLabel" data-i18n="impCreator">Erstellt von</span><span class="impVal">Fluffless</span></div>
+    <div class="impLine"><span class="impLabel" data-i18n="impContact">Kontakt</span><span class="impVal"><a href="mailto:flufflessedit@gmail.com">flufflessedit@gmail.com</a></span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" aria-live="polite"></div>
+<noscript><p style="padding:20px">Bitte JavaScript aktivieren / Please enable JavaScript.</p></noscript>
+
+<script>
+'use strict';
+const VERSION='0.1.1';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const GRACE_MS=5000; /* timer starts 5 s after the reveal – or on release */
+
+/* ================= Wortschatz ================= */
+const WORDS={
+de:{
+ easy:['Apfel','Banane','Birne','Kirsche','Erdbeere','Zitrone','Orange','Ananas','Wassermelone','Weintraube','Karotte','Pilz','Tomate','Brot','Käse','Ei','Würstchen','Pizza','Kuchen','Eis','Brezel','Donut','Pommes','Baum','Blume','Tulpe','Sonnenblume','Kaktus','Blatt','Herz','Stern','Sonne','Mond','Wolke','Regenbogen','Schneemann','Haus','Zelt','Tür','Fenster','Tisch','Stuhl','Bett','Sofa','Lampe','Kerze','Uhr','Spiegel','Tasse','Flasche','Eimer','Pfanne','Schlüssel','Schere','Hammer','Säge','Besen','Leiter','Anker','Brille','Regenschirm','Buch','Bleistift','Pinsel','Hut','Schuh','Socke','Handschuh','Schal','T-Shirt','Ball','Luftballon','Drachen','Würfel','Geschenk','Teddybär','Krone','Schwert','Schild','Pfeil','Fahne','Koffer','Auto','Bus','Zug','Boot','Schiff','Flugzeug','Rakete','Fisch','Wal','Hai','Krake','Delfin','Vogel','Ente','Huhn','Pinguin','Eule','Katze','Hund','Maus','Kuh','Pferd','Schwein','Schaf','Ziege','Frosch','Schnecke','Schildkröte','Schmetterling','Biene','Marienkäfer','Spinne','Elefant','Giraffe','Löwe'],
+ medium:['Klavier','Gitarre','Geige','Harfe','Saxophon','Trompete','Akkordeon','Trommel','Mikrofon','Kopfhörer','Lautsprecher','Handy','Tablet','Laptop','Computer','Tastatur','Computermaus','Fernseher','Controller','Kamera','Fernglas','Teleskop','Mikroskop','Roboter','Drohne','Radio','Wecker','Taschenlampe','Glühbirne','Batterie','Steckdose','Waschmaschine','Kühlschrank','Mikrowelle','Toaster','Kaffeemaschine','Mixer','Staubsauger','Nähmaschine','Bügeleisen','Föhn','Waage','Ventilator','Bohrer','Werkzeugkasten','Kompass','Thermometer','Globus','Sparschwein','Geldbörse','Rucksack','Einkaufswagen','Einkaufskorb','Briefkasten','Mülleimer','Straßenlaterne','Ampel','Hydrant','Telefon','Taschenuhr','Standuhr','Vogelhaus','Fahrrad','Motorrad','Motorroller','Helikopter','Segelschiff','U-Boot','Traktor','Bagger','Kran','Feuerwehrauto','Rettungswagen','Polizeiauto','Taxi','Lokomotive','Straßenbahn','Seilbahn','Schaukel','Wippe','Fußballtor','Basketballkorb','Windmühle'],
+ hard:['Schule','Klassenzimmer','Turnhalle','Mensa','Schulhof','Bibliothek','Schwimmbad','Spielplatz','Eisbahn','Zoo','Zirkus','Jahrmarkt','Freizeitpark','Kegelbahn','Aquarium','Planetarium','Bauernhof','Supermarkt','Bäckerei','Metzgerei','Apotheke','Krankenhaus','Arztpraxis','Flughafen','Bahnhof','U-Bahn-Station','Parkhaus','Feuerwache','Polizeiwache','Museum','Kino','Theater','Oper','Restaurant','Café','Kiosk','Tankstelle','Hotel','Campingplatz','Stadion','Skigebiet','Strand','See','Fluss','Insel','Berg','Tal','Wald','Höhle','Wüste','Dschungel','Vulkan','Wasserfall','Hafen','Nordpol','Südpol','Dorf','Stadt','Marktplatz','Rathaus','Kirche','Moschee','Burg','Schloss','Leuchtturm','Autobahn','Baustelle','Kreuzung','Brücke','Tunnel','Keller','Dachboden','Garage','Garten','Küche','Wohnzimmer','Schlafzimmer','Badezimmer','Balkon']
+},
+en:{
+ easy:['Apple','Banana','Pear','Cherry','Strawberry','Lemon','Orange','Pineapple','Watermelon','Grape','Carrot','Mushroom','Tomato','Bread','Cheese','Egg','Sausage','Pizza','Cake','Ice cream','Pretzel','Donut','French fries','Tree','Flower','Tulip','Sunflower','Cactus','Leaf','Heart','Star','Sun','Moon','Cloud','Rainbow','Snowman','House','Tent','Door','Window','Table','Chair','Bed','Sofa','Lamp','Candle','Clock','Mirror','Cup','Bottle','Bucket','Pan','Key','Scissors','Hammer','Saw','Broom','Ladder','Anchor','Glasses','Umbrella','Book','Pencil','Paintbrush','Hat','Shoe','Sock','Glove','Scarf','T-shirt','Ball','Balloon','Kite','Dice','Present','Teddy bear','Crown','Sword','Shield','Arrow','Flag','Suitcase','Car','Bus','Train','Boat','Ship','Airplane','Rocket','Fish','Whale','Shark','Octopus','Dolphin','Bird','Duck','Chicken','Penguin','Owl','Cat','Dog','Mouse','Cow','Horse','Pig','Sheep','Goat','Frog','Snail','Turtle','Butterfly','Bee','Ladybug','Spider','Elephant','Giraffe','Lion'],
+ medium:['Piano','Guitar','Violin','Harp','Saxophone','Trumpet','Accordion','Drum','Microphone','Headphones','Speaker','Phone','Tablet','Laptop','Computer','Keyboard','Computer mouse','Television','Controller','Camera','Binoculars','Telescope','Microscope','Robot','Drone','Radio','Alarm clock','Flashlight','Light bulb','Battery','Power outlet','Washing machine','Fridge','Microwave','Toaster','Coffee machine','Blender','Vacuum cleaner','Sewing machine','Iron','Hairdryer','Scale','Fan','Drill','Toolbox','Compass','Thermometer','Globe','Piggy bank','Wallet','Backpack','Shopping cart','Shopping basket','Mailbox','Trash can','Street lamp','Traffic light','Fire hydrant','Telephone','Pocket watch','Grandfather clock','Birdhouse','Bicycle','Motorcycle','Scooter','Helicopter','Sailing ship','Submarine','Tractor','Excavator','Crane','Fire truck','Ambulance','Police car','Taxi','Locomotive','Tram','Cable car','Swing','Seesaw','Soccer goal','Basketball hoop','Windmill'],
+ hard:['School','Classroom','Gym','Cafeteria','Schoolyard','Library','Swimming pool','Playground','Ice rink','Zoo','Circus','Funfair','Amusement park','Bowling alley','Aquarium','Planetarium','Farm','Supermarket','Bakery','Butcher shop','Pharmacy','Hospital','Medical office','Airport','Train station','Subway station','Parking garage','Fire station','Police station','Museum','Cinema','Theater','Opera house','Restaurant','Café','Kiosk','Gas station','Hotel','Campsite','Stadium','Ski resort','Beach','Lake','River','Island','Mountain','Valley','Forest','Cave','Desert','Jungle','Volcano','Waterfall','Harbor','North Pole','South Pole','Village','City','Market square','Town hall','Church','Mosque','Castle','Palace','Lighthouse','Highway','Construction site','Crossroads','Bridge','Tunnel','Basement','Attic','Garage','Garden','Kitchen','Living room','Bedroom','Bathroom','Balcony']
+}
+};
+
+/* ================= Übersetzungen ================= */
+const I18N={
+de:{
+ options:'Optionen', help:'Hilfe', settingsLang:'Sprache', langSwitch:'Zu Englisch wechseln',
+ fullscreen:'Vollbild', exitFs:'Vollbild beenden',
+ settingsTeams:'Anzahl Teams', settingsTime:'Zeit pro Wort (Sekunden)',
+ easy:'Leicht', medium:'Mittel', hard:'Schwer',
+ penSize:'Stiftdicke', wordFont:'Schriftgröße des Wortes', coverTrans:'Transparenz der Abdeckung',
+ resetScores:'Punkte zurücksetzen', scoresReset:'Punkte zurückgesetzt.',
+ timeUpToast:'Zeit abgelaufen – Haken für Punkte, X für keine.',
+ pointFor:'+{p} Punkte für {t}!', noPointFor:'Kein Punkt. Nächstes Team: {t}',
+ team:'Team',
+ imprint:'Über', impVersion:'Version', impCreator:'Erstellt von', impContact:'Kontakt',
+ coverTitle:'Abdeckung – gedrückt halten zum Aufdecken',
+ checkTitle:'Richtig geraten: +100 / +120 / +150 Punkte', crossTitle:'Nicht geraten (keine Punkte)',
+ helpBody:`<h3>Spielprinzip</h3>
+<p>Ein Spieler des aktiven Teams geht an die Tafel, wirft einen Blick auf das Wort und zeichnet es mit weißem Stift (kein Radierer). Das eigene Team rät das Wort.</p>
+<h3>Wortwahl</h3>
+<ul><li>Jede Runde beginnt mit drei verdeckten Karten: 1 Gewicht = leicht, 2 Gewichte = mittel, 3 Gewichte = schwer.</li>
+<li>Drücke eine Karte an, um sie zu wählen – die anderen beiden verschwinden sofort und die Runde beginnt.</li>
+<li><b>Leicht</b>: einfache Objekte wie Banane oder Ball – 100 Punkte.</li>
+<li><b>Mittel</b>: komplexere Objekte wie Klavier, Handy oder Controller – 120 Punkte.</li>
+<li><b>Schwer</b>: Orte wie Schwimmbad, Schule oder Flughafen – 150 Punkte.</li></ul>
+<h3>Wort &amp; Abdeckung</h3>
+<ul><li>Die Abdeckung ist immer undurchsichtig. <b>Gedrückt halten</b> deckt das Wort vorübergehend auf, loslassen deckt es wieder ab.</li>
+<li>Die Option „Transparenz der Abdeckung“ steuert, wie transparent die Abdeckung beim Halten wird (Standard: 70 % opak). So bleibt das Wort aus der Distanz schwer lesbar – nur die Person an der Tafel kann es erkennen.</li></ul>
+<h3>Runde &amp; Punkte</h3>
+<ul><li>Der Timer startet fünf Sekunden nach dem Aufdecken – oder früher, sobald die Abdeckung losgelassen wird.</li>
+<li>Während das Wort aufgedeckt ist, kann nicht gezeichnet werden.</li>
+<li>Wird das Wort rechtzeitig erraten, den grünen Haken drücken – die Punkte richten sich nach der gewählten Karte (100 / 120 / 150).</li>
+<li>Nach Ablauf der Zeit ertönt ein Klingeln und das rote X erscheint: Haken = Punkte, X = keine.</li>
+<li>In beiden Fällen wird gelöscht, drei neue Karten erscheinen und das nächste Team ist am Zug.</li></ul>`
+},
+en:{
+ options:'Options', help:'Help', settingsLang:'Language', langSwitch:'Switch to German',
+ fullscreen:'Fullscreen', exitFs:'Exit fullscreen',
+ settingsTeams:'Number of teams', settingsTime:'Time per word (seconds)',
+ easy:'Easy', medium:'Medium', hard:'Hard',
+ penSize:'Pen thickness', wordFont:'Word font size', coverTrans:'Cover transparency',
+ resetScores:'Reset scores', scoresReset:'Scores reset.',
+ timeUpToast:"Time's up – check mark for points, X for none.",
+ pointFor:'{p} points for {t}!', noPointFor:'No point. Next team: {t}',
+ team:'Team',
+ imprint:'About', impVersion:'Version', impCreator:'Created by', impContact:'Contact',
+ coverTitle:'Cover – press and hold to reveal',
+ checkTitle:'Guessed correctly: +100 / +120 / +150 points', crossTitle:'Not guessed (no points)',
+ helpBody:`<h3>How to play</h3>
+<p>One player of the active team goes to the board, peeks at the word and draws it with a white pen (no eraser). Their own team guesses the word.</p>
+<h3>Word choice</h3>
+<ul><li>Each round starts with three covered cards: 1 weight = easy, 2 weights = medium, 3 weights = hard.</li>
+<li>Press a card to pick it – the other two disappear immediately and the round begins.</li>
+<li><b>Easy</b>: simple objects like a banana or a ball – 100 points.</li>
+<li><b>Medium</b>: more complex objects like a piano, phone or controller – 120 points.</li>
+<li><b>Hard</b>: places like a swimming pool, school or airport – 150 points.</li></ul>
+<h3>Word &amp; cover</h3>
+<ul><li>The cover is always opaque. <b>Press and hold</b> it to reveal the word temporarily; release to cover it again.</li>
+<li>The "Cover transparency" option controls how transparent the cover becomes while held (default: 70% opaque). This keeps the word hard to read from a distance – only the person at the board can recognize it.</li></ul>
+<h3>Rounds &amp; points</h3>
+<ul><li>The timer starts five seconds after the reveal – or earlier, as soon as the cover is released.</li>
+<li>While the word is revealed, drawing is disabled.</li>
+<li>If the word is guessed in time, press the green check mark – points depend on the chosen card (100 / 120 / 150).</li>
+<li>Once time is up, a bell rings and a red X appears: check mark = points, X = none.</li>
+<li>In both cases the drawing is cleared, three new cards appear and the next team takes its turn.</li></ul>`
+}
+};
+
+/* ================= Zustand ================= */
+const LS_KEY='kritzelduell_v2';
+const DEFAULTS={lang:'de',teams:2,time:30,pen:4,wordFont:16,coverT:30};
+const TEAM_COLORS=['#e21b3c','#1368ce','#ffa602','#26890c','#8fce6e','#e8506a','#b3b3b3','#979797'];
+let S={...DEFAULTS};
+let scores=[0,0];
+let active=0;
+let currentWord='';
+let holding=false;
+let timerStarted=false;
+let picked=false, currentDiff='', choices={};
+let roundActive=false, roundExpired=false, roundMs=30000, roundEndsAt=0, rafId=0, graceTimer=0;
+const bags={}, lastWords={};
+
+function loadState(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    const d=JSON.parse(raw);
+    if(d && typeof d==='object' && d.S){
+      S={...DEFAULTS,...d.S};
+    }
+    /* Punkte & aktives Team werden absichtlich nicht geladen:
+       Bei jedem Neuladen startet das Spiel mit 0 Punkten. */
+  }catch(e){}
+}
+function saveState(){ /* nur die Einstellungen sichern – Punkte gelten pro Sitzung */
+  try{ localStorage.setItem(LS_KEY,JSON.stringify({S})); }catch(e){}
+}
+function sanitize(){
+  S.teams=clamp(parseInt(S.teams,10)||2,2,8);
+  S.time=clamp(parseInt(S.time,10)||30,5,600);
+  S.pen=clamp(parseInt(S.pen,10)||4,1,30);
+  S.wordFont=clamp(parseInt(S.wordFont,10)||16,10,60);
+  S.coverT=clamp(parseInt(S.coverT,10)||30,0,100);
+  if(S.lang!=='de'&&S.lang!=='en') S.lang='de';
+  if(!Array.isArray(scores)) scores=[];
+  while(scores.length<S.teams) scores.push(0);
+  scores.length=S.teams;
+  scores=scores.map(n=>clamp(Math.round(+n||0),0,9999));
+  active=clamp(Math.round(active)||0,0,S.teams-1);
+}
+
+/* ================= i18n ================= */
+function t(key){ return (I18N[S.lang]&&I18N[S.lang][key])||I18N.de[key]||key; }
+function teamName(i){ return t('team')+' '+(i+1); }
+function applyI18n(){
+  document.documentElement.lang=S.lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent=t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{
+    el.title=t(el.dataset.i18nTitle);
+    el.setAttribute('aria-label',t(el.dataset.i18nTitle));
+  });
+  $('helpBody').innerHTML=t('helpBody');
+  renderFlags();
+  renderTeams();
+  applyWordUI();
+  renderChoices();
+  setPickedUI();
+  updateFsBtn();
+}
+function renderFlags(){
+  /* Die Flagge zeigt immer die Sprache, zu der der Klick wechselt */
+  $('flagDe').style.display=S.lang==='en'?'block':'none';
+  $('flagEn').style.display=S.lang==='de'?'block':'none';
+}
+
+/* ================= Wörter ================= */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function pickWord(diff){
+  const key=S.lang+'_'+diff;
+  let bag=bags[key];
+  if(!bag||!bag.length){
+    bag=shuffle(WORDS[S.lang][diff].slice());
+    if(bag.length>1&&bag[bag.length-1]===lastWords[key]){
+      [bag[bag.length-1],bag[bag.length-2]]=[bag[bag.length-2],bag[bag.length-1]];
+    }
+    bags[key]=bag;
+  }
+  const w=bag.pop();
+  lastWords[key]=w;
+  return w;
+}
+
+/* ================= Wortwahl: drei verdeckte Karten ================= */
+const POINTS={easy:100,medium:120,hard:150};
+const WEIGHT_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M9.7 7.3 6 18.6a1.8 1.8 0 0 0 1.7 2.4h8.6a1.8 1.8 0 0 0 1.7-2.4L14.3 7.3Z"/></svg>';
+function renderChoices(){
+  const box=$('wordChoices');
+  box.innerHTML='';
+  ['easy','medium','hard'].forEach(d=>{
+    const b=document.createElement('div');
+    b.className='choiceCard';
+    b.dataset.diff=d;
+    b.title=t(d);
+    b.setAttribute('role','button');
+    b.setAttribute('aria-label',t(d));
+    b.tabIndex=0;
+    const n=d==='easy'?1:d==='medium'?2:3;
+    for(let i=0;i<n;i++) b.insertAdjacentHTML('beforeend',WEIGHT_SVG);
+    box.appendChild(b);
+  });
+}
+function setPickedUI(){
+  const showCards=roundActive&&!picked;
+  $('wordChoices').classList.toggle('hidden',!showCards);
+  $('wordText').classList.toggle('hidden',!picked);
+  $('wordCover').classList.toggle('hidden',!picked);
+}
+function pickChoice(diff){
+  picked=true;
+  currentDiff=diff;
+  currentWord=choices[diff]||pickWord(diff);
+  setPickedUI();
+  applyWordUI();
+}
+
+/* ================= UI: Teams / Zug / Toast ================= */
+function renderTeams(){
+  const bar=$('teamBar');
+  bar.innerHTML='';
+  for(let i=0;i<S.teams;i++){
+    const d=document.createElement('div');
+    d.className='chip'+(i===active?' active':'');
+    d.style.setProperty('--c',TEAM_COLORS[i%TEAM_COLORS.length]);
+    d.innerHTML='<i class="dot"></i><span>'+teamName(i)+'</span><b>'+(scores[i]||0)+'</b>';
+    bar.appendChild(d);
+  }
+}
+let toastTimer=0;
+function toast(msg){
+  const el=$('toast');
+  el.textContent=msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+/* ================= Wort & Abdeckung (halten zum Aufdecken) ================= */
+function updateCoverState(){
+  const cov=$('wordCover');
+  cov.style.opacity=holding?String(1-S.coverT/100):'1';
+}
+function applyWordUI(){
+  const wt=$('wordText');
+  wt.textContent=currentWord||'\u2014';
+  wt.style.fontSize=S.wordFont+'px';
+  updateCoverState();
+  $('wordCover').title=t('coverTitle');
+}
+const wordCover=$('wordCover');
+function startTimerNow(){
+  if(!roundActive||timerStarted) return;
+  clearTimeout(graceTimer);
+  timerStarted=true;
+  $('timerWrap').classList.remove('idle');
+  roundEndsAt=performance.now()+roundMs;
+  cancelAnimationFrame(rafId);
+  rafId=requestAnimationFrame(tickTimer);
+}
+function releaseCover(){
+  if(!holding) return;
+  holding=false;
+  updateCoverState();
+  if(roundActive&&!timerStarted) startTimerNow(); /* released early: timer starts right away */
+}
+wordCover.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(holding) return;
+  holding=true;
+  try{ wordCover.setPointerCapture(e.pointerId); }catch(err){}
+  updateCoverState();
+  if(stroking){ stroking=false; strokeId=null; } /* no drawing while the word is open */
+  if(roundActive&&!timerStarted){
+    clearTimeout(graceTimer);
+    graceTimer=setTimeout(startTimerNow,GRACE_MS); /* still holding after 5 s: timer starts */
+  }
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(ty=>wordCover.addEventListener(ty,releaseCover));
+wordCover.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* drei verdeckte Karten: drücken = wählen + erster Blick (wie gehabt) */
+$('wordChoices').addEventListener('pointerdown',e=>{
+  const card=e.target.closest('.choiceCard');
+  if(!card||picked) return;
+  e.preventDefault();
+  pickChoice(card.dataset.diff);
+  holding=true;
+  try{ card.setPointerCapture(e.pointerId); }catch(err){}
+  updateCoverState();
+  if(stroking){ stroking=false; strokeId=null; }
+  if(roundActive&&!timerStarted){
+    clearTimeout(graceTimer);
+    graceTimer=setTimeout(startTimerNow,GRACE_MS);
+  }
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(ty=>$('wordChoices').addEventListener(ty,()=>releaseCover()));
+['pointerup','pointercancel'].forEach(ty=>document.addEventListener(ty,()=>{ if(picked&&holding) releaseCover(); }));
+$('wordChoices').addEventListener('keydown',e=>{
+  const card=e.target.closest('.choiceCard');
+  if(!card||picked||(e.key!=='Enter'&&e.key!==' ')) return;
+  e.preventDefault();
+  pickChoice(card.dataset.diff);
+  if(roundActive&&!timerStarted){
+    clearTimeout(graceTimer);
+    graceTimer=setTimeout(startTimerNow,GRACE_MS);
+  }
+});
+
+/* ================= Audio: Klingeln bei Zeitablauf ================= */
+/* The bell: synthesized with Web Audio, no asset, works offline.
+   The AudioContext is created on the first tap or click anywhere (a user
+   gesture) so it is allowed to sound later, when the timer fires. */
+let audio=null, bellGain=null;
+function ensureAudio(){
+  if(!audio){
+    try{ audio=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audio=null; }
+  }
+  if(audio&&audio.state==='suspended') audio.resume().catch(()=>{});
+  return audio;
+}
+function strike(t0){
+  /* a soft ding — three decaying sine partials */
+  const parts=[[1318.5,0.13,1.9],[2637.0,0.04,1.1],[880.0,0.05,2.2]];
+  for(const [f,vol,dur] of parts){
+    const o=audio.createOscillator(), g=audio.createGain();
+    o.type='sine';
+    o.frequency.value=f;
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(vol,t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);
+    g.connect(bellGain);
+    o.start(t0);
+    o.stop(t0+dur+0.1);
+  }
+}
+function ring(){
+  const ctx=ensureAudio();
+  if(!ctx) return;
+  try{
+    bellGain=ctx.createGain();
+    bellGain.gain.value=1;
+    bellGain.connect(ctx.destination);
+    const t0=ctx.currentTime+0.05;
+    for(let i=0;i<2;i++) strike(t0+i*1.9); /* nur zweimal läuten */
+  }catch(e){}
+}
+
+/* ================= Runden / Timer ================= */
+function startRound(advance){
+  if(advance){ active=(active+1)%S.teams; }
+  roundActive=true;
+  roundExpired=false;
+  holding=false;
+  picked=false;
+  currentDiff='';
+  timerStarted=false;
+  clearTimeout(graceTimer);
+  roundMs=Math.max(5,S.time)*1000;
+  clearCanvas();
+  choices={easy:pickWord('easy'),medium:pickWord('medium'),hard:pickWord('hard')};
+  currentWord='';
+  applyWordUI();
+  renderChoices();
+  setPickedUI();
+  $('btnCross').classList.add('hidden');
+  const tw=$('timerWrap');
+  tw.classList.add('idle');
+  tw.classList.remove('low');
+  setTimerDisplay(Math.round(roundMs/1000),1);
+  saveState();
+  renderTeams();
+  cancelAnimationFrame(rafId);
+}
+function tickTimer(){
+  if(!roundActive||!timerStarted) return;
+  const left=Math.max(0,roundEndsAt-performance.now());
+  const sec=Math.ceil(left/1000);
+  setTimerDisplay(sec,left/roundMs);
+  $('timerWrap').classList.toggle('low',sec<=5);
+  if(left<=0){ expireRound(); return; }
+  rafId=requestAnimationFrame(tickTimer);
+}
+/* Flüssigkeits-Timer: Füllhöhe und Farbe der Ziffern (grün → orange → rot) */
+const LIQ={green:[76,138,76],orange:[224,138,30],red:[179,39,29]};
+function liqColor(f){
+  let a,b,t;
+  if(f>=0.5){ a=LIQ.green; b=LIQ.orange; t=(1-f)/0.5; }
+  else if(f>=0.25){ a=LIQ.orange; b=LIQ.red; t=(0.5-f)/0.25; }
+  else{ return 'rgb(179,39,29)'; }
+  const c=a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  return 'rgb('+c[0]+','+c[1]+','+c[2]+')';
+}
+function setTimerDisplay(sec,frac){
+  frac=clamp(frac,0,1);
+  const s=String(Math.max(0,Math.round(sec)));
+  $('timerNum').textContent=s;
+  $('timerGhost').textContent=s;
+  const tw=$('timerWrap');
+  tw.style.setProperty('--fillp',(frac*100).toFixed(2)+'%');
+  tw.style.setProperty('--liq',liqColor(frac));
+}
+function expireRound(){
+  roundExpired=true;
+  ring();
+  $('btnCross').classList.remove('hidden');
+  toast(t('timeUpToast'));
+}
+function resolve(correct){
+  if(!roundActive||!picked) return;
+  roundActive=false;
+  clearTimeout(graceTimer);
+  cancelAnimationFrame(rafId);
+  const next=(active+1)%S.teams;
+  if(correct){
+    const pts=POINTS[currentDiff]||100;
+    scores[active]=clamp(scores[active]+pts,0,9999);
+    toast(t('pointFor').replace('{p}',pts).replace('{t}',teamName(active)));
+  }else{
+    toast(t('noPointFor').replace('{t}',teamName(next)));
+  }
+  saveState();
+  renderTeams();
+  startRound(true);
+}
+$('btnCheck').addEventListener('click',()=>resolve(true));
+$('btnCross').addEventListener('click',()=>resolve(false));
+
+/* ================= Zeichnen ================= */
+const board=$('board');
+let bctx=board.getContext('2d');
+let stroking=false, strokeId=null, px=0, py=0;
+function sizeCanvas(){
+  const r=$('stage').getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  const w=Math.max(1,Math.round(r.width));
+  const h=Math.max(1,Math.round(r.height));
+  let snap=null;
+  if(board.width>0&&board.height>0){
+    snap=document.createElement('canvas');
+    snap.width=board.width; snap.height=board.height;
+    snap.getContext('2d').drawImage(board,0,0);
+  }
+  board.width=Math.round(w*dpr);
+  board.height=Math.round(h*dpr);
+  bctx=board.getContext('2d');
+  bctx.setTransform(dpr,0,0,dpr,0,0);
+  bctx.lineCap='round'; bctx.lineJoin='round';
+  if(snap) bctx.drawImage(snap,0,0,snap.width,snap.height,0,0,w,h);
+}
+function evPos(e){
+  const r=board.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function strokeTo(x1,y1,x2,y2){
+  bctx.strokeStyle='#f8fafc';
+  bctx.lineWidth=S.pen;
+  bctx.beginPath();
+  bctx.moveTo(x1,y1);
+  bctx.lineTo(x2,y2);
+  bctx.stroke();
+}
+function dot(x,y){
+  bctx.fillStyle='#f8fafc';
+  bctx.beginPath();
+  bctx.arc(x,y,S.pen/2,0,Math.PI*2);
+  bctx.fill();
+}
+function clearCanvas(){
+  bctx.clearRect(0,0,board.width,board.height);
+}
+board.addEventListener('pointerdown',e=>{
+  if(e.button!==undefined&&e.button>0) return;
+  if(holding) return; /* no drawing while the word is revealed */
+  if(strokeId!==null) return;
+  stroking=true;
+  strokeId=e.pointerId;
+  try{ board.setPointerCapture(e.pointerId); }catch(err){}
+  const p=evPos(e);
+  px=p.x; py=p.y;
+  dot(p.x,p.y);
+  e.preventDefault();
+});
+board.addEventListener('pointermove',e=>{
+  if(!stroking||e.pointerId!==strokeId) return;
+  const raw=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  const evs=raw.length?raw:[e];
+  for(const ev of evs){
+    const p=evPos(ev);
+    strokeTo(px,py,p.x,p.y);
+    px=p.x; py=p.y;
+  }
+  e.preventDefault();
+});
+['pointerup','pointercancel'].forEach(ty=>board.addEventListener(ty,e=>{
+  if(e.pointerId===strokeId){ stroking=false; strokeId=null; }
+}));
+board.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ================= Vollbild ================= */
+function isFs(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
+function fsSupported(){ return !!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen); }
+function leaveFs(){
+  const ex=document.exitFullscreen||document.webkitExitFullscreen;
+  if(ex){
+    try{ const p=ex.call(document); if(p&&p.catch) p.catch(()=>{}); }catch(err){}
+  }
+}
+function enterFs(){
+  const el=document.documentElement;
+  const rq=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!rq) return;
+  try{ const p=rq.call(el); if(p&&p.catch) p.catch(()=>{}); }catch(err){}
+}
+function toggleFs(){ isFs()?leaveFs():enterFs(); }
+function updateFsBtn(){
+  $('fsMax').style.display=isFs()?'none':'block';
+  $('fsMin').style.display=isFs()?'block':'none';
+  const lbl=isFs()?t('exitFs'):t('fullscreen');
+  $('btnFs').title=lbl;
+  $('btnFs').setAttribute('aria-label',lbl);
+}
+$('btnFs').addEventListener('click',toggleFs);
+document.addEventListener('fullscreenchange',updateFsBtn);
+document.addEventListener('webkitfullscreenchange',updateFsBtn);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    stroking=false; strokeId=null;
+    releaseCover();
+    if(isFs()) leaveFs();
+  }
+});
+if(!fsSupported()) $('btnFs').classList.add('hidden');
+
+/* ================= Optionen ================= */
+function setTeams(n){
+  n=clamp(n,2,8);
+  if(n===S.teams) return;
+  S.teams=n;
+  while(scores.length<n) scores.push(0);
+  scores.length=n;
+  if(active>=n) active=0;
+  saveState();
+  renderTeams();
+  syncSettingsUI();
+}
+function setTime(n){ S.time=clamp(n,5,600); saveState(); syncSettingsUI(); }
+function syncSettingsUI(){
+  $('teamsVal').textContent=S.teams;
+  $('timeVal').textContent=S.time;
+  $('penRange').value=S.pen;   $('penVal').textContent=S.pen;
+  $('fontRange').value=S.wordFont; $('fontVal').textContent=S.wordFont+' px';
+  $('coverRange').value=S.coverT;  $('coverVal').textContent=S.coverT+' %';
+}
+$('teamsMinus').addEventListener('click',()=>setTeams(S.teams-1));
+$('teamsPlus').addEventListener('click',()=>setTeams(S.teams+1));
+$('timeMinus').addEventListener('click',()=>setTime(S.time-5));
+$('timePlus').addEventListener('click',()=>setTime(S.time+5));
+$('penRange').addEventListener('input',e=>{ S.pen=+e.target.value; $('penVal').textContent=S.pen; saveState(); });
+$('fontRange').addEventListener('input',e=>{ S.wordFont=+e.target.value; $('fontVal').textContent=S.wordFont+' px'; applyWordUI(); saveState(); });
+$('coverRange').addEventListener('input',e=>{ S.coverT=+e.target.value; $('coverVal').textContent=S.coverT+' %'; updateCoverState(); saveState(); });
+$('btnResetScores').addEventListener('click',()=>{
+  scores=scores.map(()=>0);
+  saveState();
+  renderTeams();
+  toast(t('scoresReset'));
+});
+
+/* ================= Modals ================= */
+function closeModals(){
+  $('optOverlay').classList.add('hidden');
+  $('helpOverlay').classList.add('hidden');
+  $('impOverlay').classList.add('hidden');
+}
+function toggleImprint(){
+  const imp=$('impOverlay');
+  if(imp.classList.contains('hidden')){
+    $('impVer').textContent=VERSION;
+    imp.classList.remove('hidden');
+  }else{
+    imp.classList.add('hidden');
+  }
+}
+$('brandName').addEventListener('click',toggleImprint);
+$('brandName').addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleImprint(); }
+});
+$('btnOpt').addEventListener('click',()=>{ syncSettingsUI(); $('optOverlay').classList.remove('hidden'); });
+$('btnHelp').addEventListener('click',()=>{ $('helpBody').innerHTML=t('helpBody'); $('helpOverlay').classList.remove('hidden'); });
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeModals));
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('pointerdown',e=>{
+  if(e.target===o) closeModals();
+}));
+/* Über-Box: Klick außerhalb schließt sie */
+document.addEventListener('pointerdown',e=>{
+  const imp=$('impOverlay');
+  if(imp.classList.contains('hidden')) return;
+  if(imp.contains(e.target)||e.target.closest('#brandName')) return;
+  imp.classList.add('hidden');
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModals(); });
+
+/* ================= Sprache ================= */
+$('btnLang').addEventListener('click',()=>{
+  S.lang=S.lang==='de'?'en':'de';
+  saveState();
+  applyI18n();
+  startRound(false);
+});
+
+/* ================= Init ================= */
+loadState();
+sanitize();
+applyI18n();
+syncSettingsUI();
+updateFsBtn();
+setTimerDisplay(S.time,1);
+startRound(false); /* kein Begrüßungsbildschirm – das Spiel startet sofort */
+new ResizeObserver(()=>sizeCanvas()).observe($('stage'));
+document.addEventListener('pointerdown',()=>{ ensureAudio(); },{once:true}); /* Nutzergeste: Audio für das spätere Klingeln freigeben */
+window.__errs=[];
+window.addEventListener('error',e=>window.__errs.push(String(e.message)));
+</script>
+</body>
+</html>
